@@ -2,6 +2,10 @@
 
 Save the current page to your Curioflow library from the Chrome or Chromium toolbar. After the save is confirmed, select **Open article** to read it in Curioflow. The extension works with self-hosted servers.
 
+<p>
+  <img src="../../docs/screenshots/chrome-extension.png" alt="Save to Curioflow Chrome extension popup confirming a saved page" width="340" />
+</p>
+
 ## Install and use
 
 1. Open [Save to Curioflow in the Chrome Web Store](https://chromewebstore.google.com/detail/save-to-curioflow/pmllmlmnfbddhbkgpngnmgdphpnmbbkl) and select **Add to Chrome**.

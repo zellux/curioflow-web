@@ -1,8 +1,66 @@
 # Curioflow
 
-Curioflow is a self-hosted reading, source-flow, and knowledge-library application. It supports saved articles, RSS and Atom feeds, PDFs, annotations, summaries, reading progress, import/export workflows, and sync with the closed-source Curioflow iOS app.
+Curioflow is a self-hosted, multi-platform reading, source-flow, and knowledge-library application. Gather RSS & Atom feeds, newsletters, saved web pages, and PDFs into one personal library on your own server — with clean reading, AI summaries, on-demand translation, highlights, margin notes, and full-library search synced across **Web**, **native iPhone & iPad**, and **Chrome**.
 
-This repository contains the community web/backend application and its open mobile sync protocol. It does not include the iOS application source, Curioflow Cloud billing, commercial plan mappings, managed-service quotas, or private deployment operations.
+[Website](https://curioflow.net) · [iPhone & iPad App (App Store)](https://apps.apple.com/app/curioflow/id6838046177) · [Chrome Extension](https://chromewebstore.google.com/detail/save-to-curioflow/pmllmlmnfbddhbkgpngnmgdphpnmbbkl) · [Docker Setup](docs/docker-deployment.md)
+
+![Curioflow web workspace showing categorized RSS feeds in the sidebar and recent posts](docs/screenshots/web-subscriptions.png)
+
+## Multi-platform — one server, native clients everywhere
+
+Most open-source self-hosted reading tools stop at a web interface. Curioflow is built from the ground up to work seamlessly across every screen you read on, including a **full native SwiftUI app for iPhone and iPad on the App Store** — all connecting directly to your own self-hosted server over the open mobile sync protocol.
+
+| Platform | Client | Highlights |
+| --- | --- | --- |
+| **Web** | Bundled with every server | Full desktop & mobile web workspace, installable as a PWA / desktop app |
+| **iPhone & iPad** | [Download on the App Store](https://apps.apple.com/app/curioflow/id6838046177) (iOS & iPadOS 17+) | Native SwiftUI client with offline reading & local search, highlights & notes, on-demand translation, progress sync, and Share Sheet saving for links & PDFs |
+| **Chrome & Chromium** | [Save to Curioflow](https://chromewebstore.google.com/detail/save-to-curioflow/pmllmlmnfbddhbkgpngnmgdphpnmbbkl) | One-click saving (`Alt+Shift+S`) directly to your own server with no third-party relay |
+
+### iPhone & iPad
+
+<table>
+  <tr>
+    <td align="center" width="44%">
+      <img src="docs/screenshots/ios-ipad-library.png" alt="Curioflow on iPad showing the Library view with offline badges, reading progress, and search" height="380" />
+      <br /><sub><b>iPad Library</b> — offline cache, search & reading progress</sub>
+    </td>
+    <td align="center" width="28%">
+      <img src="docs/screenshots/ios-iphone-reader.png" alt="Curioflow on iPhone showing an article open in the reader with a key-point summary card" height="380" />
+      <br /><sub><b>iPhone Reader</b> — clean typography & summaries</sub>
+    </td>
+    <td align="center" width="28%">
+      <img src="docs/screenshots/ios-iphone-translation.png" alt="Curioflow on iPhone showing an article translated to Simplified Chinese with the Reading Language switcher open" height="380" />
+      <br /><sub><b>On-demand translation</b> — switch reading languages anytime</sub>
+    </td>
+  </tr>
+</table>
+
+### Web interface
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/web-reader.png" alt="Curioflow web reader showing a newsletter issue, grouped newsletter sidebar, and key-point summary" />
+      <br /><sub><b>Reader & Summaries</b> — distraction-free reading for articles and newsletters</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/web-highlights.png" alt="Curioflow web reader showing colored highlights in an article alongside the Highlights and notes drawer" />
+      <br /><sub><b>Highlights & Notes</b> — four highlight colors and margin notes synced everywhere</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/web-library.png" alt="Curioflow web Library view with search, All/Unread/Read filters, progress bars, and note counts" />
+      <br /><sub><b>Library & Search</b> — instant search, read-status filters, and note counts</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/web-newsletter.png" alt="Curioflow Newsletter settings showing a private subscription address" />
+      <br /><sub><b>Private Newsletter Address</b> — subscribe to newsletters without cluttering email</sub>
+    </td>
+  </tr>
+</table>
+
+> **Repository scope:** This repository contains the open-source web/backend server, the Chrome extension, and the open mobile v1 sync protocol. The native iPhone & iPad client connects directly to your self-hosted server and is distributed via the App Store (closed-source). It does not include private deployment operations.
 
 ## Docker
 
@@ -31,9 +89,13 @@ npm run dev
 ## Chrome extension
 
 Install [Save to Curioflow from the Chrome Web Store](https://chromewebstore.google.com/detail/save-to-curioflow/pmllmlmnfbddhbkgpngnmgdphpnmbbkl)
-to save the current page to your self-hosted Curioflow library with one click.
+to save the current page to your self-hosted Curioflow library with one click or `Alt+Shift+S`.
 See the [extension guide](extensions/save-to-curioflow/README.md) for server setup
 and local development instructions.
+
+<p>
+  <img src="docs/screenshots/chrome-extension.png" alt="Save to Curioflow Chrome extension popup confirming a saved page" width="340" />
+</p>
 
 ## Production database
 
