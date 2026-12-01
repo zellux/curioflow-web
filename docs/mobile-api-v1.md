@@ -22,6 +22,13 @@ Canonical session and sync examples live under `test/fixtures/mobile-v1`. The id
 
 Servers advertising `single_item_sync` serve `GET /api/mobile/v1/items/{id}`. The response includes `userId`, `libraryId`, and `item` in the same format as an item in library sync. Missing, deleted, and out-of-library articles return `item: null`. This request does not advance the library sync cursor.
 
+Servers advertising `device_login` let a client sign in without typing a password (see `curioflow-ops/proposals/device-login.md`):
+
+- **Pairing code** (for keyboardless devices, RFC 8628): `POST /api/mobile/v1/device-login/start` with `{ clientName }` returns `{ deviceCode, userCode, verificationUri, verificationUriComplete, expiresIn, interval }`. Show `userCode` (and optionally a QR code of `verificationUriComplete`); keep `deviceCode` secret. Poll `POST /api/mobile/v1/device-login/poll` with `{ deviceCode }` no faster than `interval` seconds. While waiting it returns `400` with code `authorization_pending`; `slow_down` means add 5 seconds to the interval; `access_denied` and `expired_token` end the attempt. On approval it returns the session body and sets the session cookie. A signed-in client can approve a code itself: `GET /api/mobile/v1/device-login/pending?code=` describes the request, and `POST /api/mobile/v1/device-login/approve` with `{ userCode, decision: "approve" | "deny" }` decides it.
+- **Scan to sign in**: the web app shows a single-use QR code for `curioflow://sign-in?server=<origin>&token=<token>`, valid for 5 minutes. A client redeems it at `POST <server>/api/mobile/v1/device-login/redeem` with `{ token, clientName }`; it returns the session body and sets the cookie, or `400 expired_token`.
+
+Sessions created by either flow last 180 days and appear in Settings → Account → Signed-in devices, where they can be revoked.
+
 PATCH-like update payloads use omission to mean unchanged. A client must not send a default for a field it does not model.
 
 Initial snapshots and incremental sync both paginate. Keep the initial `cursor`
