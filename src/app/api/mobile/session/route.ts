@@ -3,9 +3,10 @@ import {
   authenticateUser,
   createSession,
   destroyCurrentSession,
-  getAuthenticatedUser,
-  getCurrentLibrary
+  getAuthenticatedUser
 } from "@/server/auth";
+import { clientNameFromUserAgent } from "@/server/device-login-codes";
+import { mobileSessionBody } from "@/server/mobile-session";
 import { authThrottleStatus, delayAfterFailedAuth, requestIpAddress, resetAuthThrottle } from "@/server/auth-rate-limit";
 import { mobileProtocolMetadata } from "@/server/mobile-protocol";
 
@@ -21,20 +22,7 @@ export async function GET() {
     }, { status: 401 });
   }
 
-  const library = await getCurrentLibrary();
-  return NextResponse.json({
-    user: {
-      id: user.id,
-      displayName: user.displayName,
-      username: user.username,
-      email: user.email
-    },
-    library: {
-      id: library.id,
-      name: library.name
-    },
-    protocol: mobileProtocolMetadata()
-  });
+  return NextResponse.json(await mobileSessionBody(user));
 }
 
 export async function POST(request: Request) {
@@ -70,22 +58,13 @@ export async function POST(request: Request) {
   }
 
   await resetAuthThrottle(body.identifier, ipAddress);
-  await createSession(user.id);
-  const library = await getCurrentLibrary();
-
-  return NextResponse.json({
-    user: {
-      id: user.id,
-      displayName: user.displayName,
-      username: user.username,
-      email: user.email
-    },
-    library: {
-      id: library.id,
-      name: library.name
-    },
-    protocol: mobileProtocolMetadata()
+  await createSession(user.id, {
+    clientName: request.headers.get("x-curioflow-client") === "ios"
+      ? "Curioflow for iOS"
+      : clientNameFromUserAgent(request.headers.get("user-agent"))
   });
+
+  return NextResponse.json(await mobileSessionBody(user));
 }
 
 export async function DELETE() {

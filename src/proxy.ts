@@ -11,6 +11,7 @@ const PROTECTED_PREFIXES = [
   "/ask",
   "/briefing",
   "/item",
+  "/link",
   "/newsletters",
   "/read",
   "/recent-posts",

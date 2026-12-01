@@ -96,14 +96,24 @@ export async function authenticateUser(identifier: string, password: string) {
   return user;
 }
 
-export async function createSession(userId: string) {
-  const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+export const DEVICE_SESSION_DAYS = 180;
 
-  await prisma.authSession.create({
+export type CreateSessionOptions = {
+  /** Human-readable client label shown in Settings → Signed-in devices. */
+  clientName?: string | null;
+  /** Session lifetime; defaults to SESSION_DAYS. */
+  days?: number;
+};
+
+export async function createSession(userId: string, options: CreateSessionOptions = {}) {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + (options.days ?? SESSION_DAYS) * 24 * 60 * 60 * 1000);
+
+  const session = await prisma.authSession.create({
     data: {
       userId,
       tokenHash: sessionTokenHash(token),
+      clientName: options.clientName?.trim().slice(0, 80) || null,
       expiresAt
     }
   });
@@ -116,6 +126,20 @@ export async function createSession(userId: string) {
     path: "/",
     expires: expiresAt
   });
+
+  return session;
+}
+
+/** Returns the id of the AuthSession behind the current request's cookie, if any. */
+export async function currentSessionId() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) return null;
+  const session = await prisma.authSession.findUnique({
+    where: { tokenHash: sessionTokenHash(token) },
+    select: { id: true }
+  });
+  return session?.id ?? null;
 }
 
 export async function destroyCurrentSession() {

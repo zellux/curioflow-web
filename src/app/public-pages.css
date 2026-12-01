@@ -623,3 +623,71 @@
     transition: none;
   }
 }
+
+/* /link: approve a device that shows a pairing code */
+.deviceLinkCodeInput {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 1.35rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.deviceLinkSummary {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-family: var(--ui);
+}
+
+.deviceLinkSummary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.deviceLinkSummary dt {
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+}
+
+.deviceLinkSummary dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: right;
+}
+
+.deviceLinkSummary .deviceLinkCode {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  letter-spacing: 0.12em;
+}
+
+.deviceLinkActions {
+  display: grid;
+  gap: 10px;
+}
+
+.deviceLinkDeny {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink2);
+  font-family: var(--ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deviceLinkDeny:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.deviceLinkCard a.authSubmit {
+  text-decoration: none;
+}

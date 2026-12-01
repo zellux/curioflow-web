@@ -25,20 +25,8 @@ import { changePasswordForUser } from "@/server/password-change";
 import { allowPasswordResetRequest } from "@/server/password-reset-rate-limit";
 import { safeReturnTo } from "@/server/return-to";
 import { appHref } from "@/app/routes";
-
-function requestBaseUrl(requestHeaders: Headers) {
-  const configured = process.env.CURIOFLOW_APP_URL?.trim();
-  if (configured) return configured;
-
-  const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
-  if (!host) return "http://localhost:3000";
-
-  const proto =
-    requestHeaders.get("x-forwarded-proto") ||
-    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
-
-  return `${proto}://${host}`;
-}
+import { requestBaseUrl } from "@/server/request-base-url";
+import { clientNameFromUserAgent } from "@/server/device-login-codes";
 
 export async function loginAction(formData: FormData) {
   const identifier = String(formData.get("identifier") ?? "");
@@ -64,7 +52,7 @@ export async function loginAction(formData: FormData) {
   }
 
   await resetAuthThrottle(identifier, ipAddress);
-  await createSession(user.id);
+  await createSession(user.id, { clientName: clientNameFromUserAgent(requestHeaders.get("user-agent")) });
   redirect(returnTo as Route);
 }
 
@@ -95,7 +83,7 @@ export async function setupOwnerAccountAction(formData: FormData) {
     return redirectWithError(result.reason);
   }
 
-  await createSession(result.user.id);
+  await createSession(result.user.id, { clientName: clientNameFromUserAgent((await headers()).get("user-agent")) });
   redirect(returnTo as Route);
 }
 
@@ -176,7 +164,7 @@ export async function changePasswordAction(formData: FormData) {
     redirect(passwordSettingsHref(returnTo, result.reason));
   }
 
-  await createSession(user.id);
+  await createSession(user.id, { clientName: clientNameFromUserAgent((await headers()).get("user-agent")) });
   redirect(passwordSettingsHref(returnTo, "success"));
 }
 

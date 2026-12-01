@@ -6,6 +6,7 @@ import { useModalFocus } from "@/app/use-modal-focus";
 import { changePasswordAction, logoutAction, updateLlmSettingsAction } from "@/app/actions";
 import { LlmSettingsFields } from "@/app/llm-settings-fields";
 import { NewsletterAddressPanel } from "@/app/newsletter-address-panel";
+import { DeviceSignInPanel } from "@/app/device-sign-in-panel";
 import { ArticleImportForm } from "@/app/article-import-form";
 import { OpmlImportForm } from "@/app/opml-import-form";
 import { ReadingStyleSettings, type ReadingStyleInitialState } from "@/app/reading-style-settings";
@@ -395,6 +396,8 @@ export function SettingsDialog({
               </label>
               <button className="settingsPasswordAction" type="submit">{copy.settings.updatePassword}</button>
             </form>
+            <div className="settingsAccountDivider" />
+            <DeviceSignInPanel locale={locale} />
             <div className="settingsAccountDivider" />
             <form action={logoutAction}>
               <button className="settingsSignOutAction" type="submit">{copy.settings.signOut}</button>

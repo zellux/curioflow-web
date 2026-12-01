@@ -11,7 +11,8 @@ export const MOBILE_CAPABILITIES = [
   "annotation_mutations",
   "newsletter_inbox",
   "original_pdf_file",
-  "single_item_sync"
+  "single_item_sync",
+  "device_login"
 ] as const;
 
 export function mobileProtocolMetadata() {
