@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { apiErrorResponse } from "@/server/api-errors";
 import { requireCurrentLibrary } from "@/server/auth";
-import { parseFolderName } from "@/server/source-folders";
+import { nextSortOrderInFolder, parseFolderName } from "@/server/source-folders";
 import { unsubscribeSourceFromLibrary } from "@/server/sources";
 
 const SOURCE_STATUSES = new Set(["active", "paused", "error", "unsubscribed", "blocked", "provisional"]);
@@ -42,6 +42,9 @@ export async function PATCH(request: Request, { params }: Params) {
       return NextResponse.json({ error: "category is only valid for RSS sources" }, { status: 400 });
     }
 
+    const categoryChanged = Boolean(category?.ok && category.name !== existing.category);
+    const sortOrder = categoryChanged && category?.ok ? await nextSortOrderInFolder(library.id, category.name) : undefined;
+
     await prisma.$transaction([
       prisma.source.update({
         where: { id },
@@ -49,7 +52,8 @@ export async function PATCH(request: Request, { params }: Params) {
           ...(name ? { name } : {}),
           ...(body.status ? { status: body.status } : {}),
           ...(typeof body.autoSaveToLibrary === "boolean" ? { autoSaveToLibrary: body.autoSaveToLibrary } : {}),
-          ...(category?.ok ? { category: category.name } : {})
+          ...(category?.ok ? { category: category.name } : {}),
+          ...(sortOrder !== undefined ? { sortOrder } : {})
         }
       }),
       ...(existing.type === "newsletter" && body.status === "blocked"

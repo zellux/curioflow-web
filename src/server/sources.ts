@@ -3,9 +3,11 @@ import { decodeFeedTextEntities } from "@/server/ingest/feed-text";
 import { prisma } from "@/server/db";
 import { getCurrentLibrary } from "@/server/auth";
 import { READ_STATUS, READING_COMPLETION_THRESHOLD } from "@/server/item-state";
+import { parseFolderOrder } from "@/server/source-folders";
 
 export async function getLibrarySourcesForLibrary(libraryId: string) {
-  const library = await prisma.library.findUniqueOrThrow({ where: { id: libraryId }, select: { accountId: true } });
+  const library = await prisma.library.findUniqueOrThrow({ where: { id: libraryId }, select: { accountId: true, feedFolderOrder: true } });
+  const folderOrder = parseFolderOrder(library.feedFolderOrder);
   const visibleItem = { deletedAt: null, OR: [{ documentId: null }, { document: { is: { OR: [{ ownerAccountId: null }, { ownerAccountId: library.accountId }] } } }] };
   const sources = await prisma.source.findMany({
     where: {
@@ -18,7 +20,7 @@ export async function getLibrarySourcesForLibrary(libraryId: string) {
         select: { entries: { where: { item: visibleItem } } }
       }
     },
-    orderBy: [{ type: "asc" }, { createdAt: "asc" }]
+    orderBy: [{ type: "asc" }, { sortOrder: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }]
   });
   const pending = await prisma.sourceEntry.groupBy({
     by: ["sourceId"],
@@ -45,6 +47,8 @@ export async function getLibrarySourcesForLibrary(libraryId: string) {
     streamUnreadCount: streamUnreadCounts[source.type] ?? 0,
     unreadCount: unread.find((row) => row.sourceId === source.id)?._count ?? 0,
     pendingCount: pending.find((row) => row.sourceId === source.id)?._count ?? 0,
+    // Saved position of this feed's folder, so clients can order folders without another query.
+    folderPosition: source.category && folderOrder.includes(source.category) ? folderOrder.indexOf(source.category) : null,
     _count: { items: source._count.entries }
   }));
 }

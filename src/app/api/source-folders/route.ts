@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiErrorResponse } from "@/server/api-errors";
 import { requireCurrentLibrary } from "@/server/auth";
-import { deleteFeedFolder, parseFolderName, renameFeedFolder } from "@/server/source-folders";
+import { deleteFeedFolder, parseFeedLayout, parseFolderName, renameFeedFolder, saveFeedLayout } from "@/server/source-folders";
 
 // Folders are the `category` on RSS sources (see src/server/source-folders.ts).
 // Moving a single feed between folders goes through PATCH /api/sources/[id] instead.
@@ -12,6 +12,23 @@ function requiredFolderName(value: unknown, field: string) {
   if (!parsed.ok) return { error: `${field}: ${parsed.error}` };
   if (!parsed.name) return { error: `${field} is required` };
   return { name: parsed.name };
+}
+
+// Save folder membership and order for feeds and folders in one request (drag and drop).
+// Body: { root: feedId[], folders: [{ name, feeds: feedId[] }] }; unlisted feeds are unchanged.
+export async function PUT(request: Request) {
+  const body = await request.json().catch(() => null);
+  const parsed = parseFeedLayout(body);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+
+  try {
+    const library = await requireCurrentLibrary();
+    const result = await saveFeedLayout(library.id, parsed.layout);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+    return NextResponse.json({ updated: result.updated });
+  } catch (error) {
+    return apiErrorResponse(error, { fallbackMessage: "Unable to save feed order" });
+  }
 }
 
 // Rename a folder. Renaming onto an existing folder merges the two.

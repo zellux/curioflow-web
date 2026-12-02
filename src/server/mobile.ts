@@ -19,6 +19,7 @@ import { getLlmSettingsForAccount } from "@/server/settings";
 import { readLlmSummaryFromMetadata } from "@/server/summary-metadata";
 import { activeSubscriptionEntry, readStatusForProgress } from "@/server/item-state";
 import { documentVisibleToAccount } from "@/server/document-ownership";
+import { parseFolderOrder } from "@/server/source-folders";
 
 const DEFAULT_SYNC_LIMIT = 100;
 const MAX_SYNC_LIMIT = 250;
@@ -439,9 +440,12 @@ export async function getMobileSyncPayload(requestUrl: string) {
         libraryId: library.id,
         status: { not: "unsubscribed" }
       },
-      orderBy: [{ type: "asc" }, { createdAt: "asc" }]
+      orderBy: [{ type: "asc" }, { sortOrder: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }]
     })
   ]);
+  const folderOrder = parseFolderOrder(
+    (await prisma.library.findUnique({ where: { id: library.id }, select: { feedFolderOrder: true } }))?.feedFolderOrder
+  );
 
   let items: Prisma.ItemGetPayload<{ include: typeof itemInclude }>[] = [];
   let tombstones: Array<{ itemId: string; deletedAt: Date; updatedAt: Date }> = [];
@@ -534,6 +538,9 @@ export async function getMobileSyncPayload(requestUrl: string) {
       name: source.name,
       url: source.url,
       category: source.category,
+      // Display order: sources arrive sorted; folderPosition orders folders (null = unsaved, sort A–Z after).
+      sortOrder: source.sortOrder,
+      folderPosition: source.category && folderOrder.includes(source.category) ? folderOrder.indexOf(source.category) : null,
       status: source.status,
       lastCheckedAt: serializeDate(source.lastCheckedAt),
       createdAt: serializeDate(source.createdAt)

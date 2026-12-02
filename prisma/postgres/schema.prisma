@@ -148,6 +148,8 @@ model Library {
   id                     String                  @id @default(cuid())
   accountId              String                  @map("account_id")
   name                   String
+  // JSON array of feed folder names in display order (folders are Source.category values).
+  feedFolderOrder        String?                 @map("feed_folder_order")
   createdAt              DateTime                @default(now()) @map("created_at")
   account                Account                 @relation(fields: [accountId], references: [id])
   sources                Source[]
@@ -198,6 +200,8 @@ model Source {
   name                   String
   url                    String?
   category               String?
+  // Position within its folder (or the top level) in the feed list; null sorts last by creation time.
+  sortOrder              Int?                 @map("sort_order")
   status                 String               @default("active")
   lastCheckedAt          DateTime?            @map("last_checked_at")
   nextFetchAt            DateTime?            @map("next_fetch_at")
