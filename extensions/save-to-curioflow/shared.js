@@ -20,6 +20,19 @@ export function pageAddress(input) {
   return url.href;
 }
 
+export async function requestSession(server, method, fetcher = fetch) {
+  const response = await fetcher(`${server}/api/mobile/session`, {
+    method, credentials: "include", redirect: "error", cache: "no-store",
+    signal: AbortSignal.timeout(10000)
+  });
+  if (response.status === 401) return "signed-out";
+
+  const body = response.ok ? await response.json().catch(() => null) : null;
+  if (method === "DELETE" && body?.ok === true) return "signed-out";
+  if (method === "GET" && typeof body?.user?.id === "string" && body.user.id) return "signed-in";
+  throw new Error("Could not verify the session response.");
+}
+
 export async function savePage(server, url, title, fetcher = fetch) {
   let response;
   try {

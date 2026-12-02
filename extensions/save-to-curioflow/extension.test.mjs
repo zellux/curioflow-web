@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
 import { JSDOM } from "jsdom";
-import { hostPermission, pageAddress, savePage, serverAddress } from "./shared.js";
+import { hostPermission, pageAddress, requestSession, savePage, serverAddress } from "./shared.js";
 
 test("server and page addresses preserve ports and paths but reject unsafe input", () => {
   assert.equal(serverAddress(" https://reader.test:8443/ "), "https://reader.test:8443");
@@ -50,6 +50,26 @@ test("authentication, HTTP, malformed responses and network failures never repor
   await assert.rejects(savePage("https://reader.test", "https://example.com", undefined, async () => { throw new TypeError("fetch failed"); }), /Could not confirm the save/);
 });
 
+test("session requests use the browser cookie and verify the server response", async () => {
+  for (const [method, response, status] of [
+    ["GET", Response.json({ user: { id: "demo" } }), "signed-in"],
+    ["GET", new Response(null, { status: 401 }), "signed-out"],
+    ["DELETE", Response.json({ ok: true }), "signed-out"],
+    ["DELETE", new Response(null, { status: 401 }), "signed-out"]
+  ]) {
+    assert.equal(await requestSession("https://reader.test/base", method, async (url, init) => {
+      assert.equal(url, "https://reader.test/base/api/mobile/session");
+      assert.equal(init.method, method);
+      assert.equal(init.credentials, "include");
+      assert.equal(init.redirect, "error");
+      assert.equal(init.cache, "no-store");
+      return response;
+    }), status);
+  }
+  await assert.rejects(requestSession("https://reader.test", "GET", async () => new Response("<html>Login</html>")));
+  await assert.rejects(requestSession("https://reader.test", "DELETE", async () => new Response(null, { status: 403 })));
+});
+
 test("worker merges in-flight saves and rejects messages from other pages", async () => {
   let listener;
   let finish;
@@ -92,6 +112,8 @@ for (const [status, heading] of [["saved", "Saved to Curioflow"], ["already-save
     const document = dom.window.document;
     assert.equal(document.getElementById("heading").textContent, heading);
     assert.equal(document.getElementById("content").dataset.state, status);
+    assert.equal(document.getElementById("session-label").textContent, "Signed in");
+    assert.equal(document.getElementById("sign-out").hidden, false);
     assert.equal(document.getElementById("retry").hidden, true);
     assert.equal(document.getElementById("title").children.length, 0);
     document.getElementById("primary").click();
@@ -113,6 +135,48 @@ test("popup authentication recovery opens the configured server login", async ()
   dom.window.document.getElementById("primary").click();
   assert.equal(opened, "https://reader.test:8443/login");
   assert.equal(dom.window.document.getElementById("retry").hidden, false);
+  assert.equal(dom.window.document.getElementById("session-label").textContent, "Signed out");
+  assert.equal(dom.window.document.getElementById("sign-out").hidden, true);
+  dom.window.close();
+});
+
+test("popup checks the session on an unsupported tab and allows retrying a failed sign-out", async () => {
+  const dom = new JSDOM(await readFile(new URL("popup.html", import.meta.url), "utf8"));
+  const { document } = dom.window;
+  const server = "https://reader.test";
+  let signOutAttempts = 0;
+  const chrome = {
+    storage: { local: { get: async () => ({ server }) } },
+    tabs: { query: async () => [{ id: 1, url: "chrome://extensions" }] },
+    runtime: { sendMessage: async (message) => {
+      assert.equal(message.server, server);
+      if (message.type === "session") return { status: "signed-in" };
+      assert.equal(message.type, "sign-out");
+      signOutAttempts++;
+      return { status: signOutAttempts === 1 ? "error" : "signed-out" };
+    } }
+  };
+  const source = await readFile(new URL("popup.js", import.meta.url), "utf8");
+  vm.runInNewContext(source.replace(/^import .*;\n/, ""), { document, chrome, serverAddress });
+  const settled = () => new Promise((resolve) => setImmediate(resolve));
+  await settled();
+
+  const signOut = document.getElementById("sign-out");
+  assert.equal(signOut.hidden, false);
+  signOut.click();
+  assert.equal(signOut.disabled, true);
+  await settled();
+  assert.equal(signOut.disabled, false);
+  assert.equal(document.getElementById("session-label").textContent, "Signed in");
+  assert.equal(document.getElementById("session-error").textContent, "Could not sign out. Try again.");
+
+  signOut.click();
+  await settled();
+  assert.equal(signOut.hidden, true);
+  assert.equal(document.getElementById("session-label").textContent, "Signed out");
+  assert.equal(document.getElementById("session-error").hidden, true);
+  assert.equal(document.activeElement.id, "primary");
+  assert.equal(document.getElementById("primary").textContent, "Sign in to Curioflow ↗");
   dom.window.close();
 });
 

@@ -28,7 +28,14 @@
       <button id="retry" class="secondary" hidden>Try again</button>
     </div>
   </main>
-  <footer id="server-label" hidden></footer>
+  <footer id="server-info" hidden>
+    <div id="session-row" class="session-row" hidden>
+      <span id="session-label" role="status"></span>
+      <button id="sign-out" class="text-button" hidden>Sign out</button>
+    </div>
+    <p id="session-error" role="alert" hidden></p>
+    <div id="server-label" class="server-label"></div>
+  </footer>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

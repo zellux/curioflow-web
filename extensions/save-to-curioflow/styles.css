@@ -161,6 +161,21 @@ footer {
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 12px;
+}
+
+.session-row {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+  gap: 8px;
+}
+
+#sign-out { color: var(--ink); }
+#session-error { color: var(--warning); margin: 0 0 6px; }
+
+.server-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
