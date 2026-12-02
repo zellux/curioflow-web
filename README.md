@@ -2,7 +2,7 @@
 
 Curioflow is a self-hosted, multi-platform reading, source-flow, and knowledge-library application. Gather RSS & Atom feeds, newsletters, saved web pages, and PDFs into one personal library on your own server — with clean reading, AI summaries, on-demand translation, highlights, margin notes, and full-library search synced across **Web**, **native iPhone & iPad**, and **Chrome**.
 
-[Website](https://curioflow.net) · [iPhone & iPad App (App Store)](https://apps.apple.com/app/curioflow/id6838046177) · [Chrome Extension](https://chromewebstore.google.com/detail/save-to-curioflow/pmllmlmnfbddhbkgpngnmgdphpnmbbkl) · [Docker Setup](docs/docker-deployment.md)
+[Website](https://curioflow.net) · [iPhone & iPad App (App Store)](https://apps.apple.com/app/curioflow/id6838046177) · [Kindle Install Pack (GitHub Releases)](https://github.com/zellux/curioflow-web/releases/tag/kindle-v0.1.0) · [Chrome Extension](https://chromewebstore.google.com/detail/save-to-curioflow/pmllmlmnfbddhbkgpngnmgdphpnmbbkl) · [Docker Setup](docs/docker-deployment.md)
 
 ![Curioflow web workspace showing categorized RSS feeds in the sidebar and recent posts](docs/screenshots/web-subscriptions.png)
 
@@ -14,6 +14,7 @@ Most open-source self-hosted reading tools stop at a web interface. Curioflow is
 | --- | --- | --- |
 | **Web** | Bundled with every server | Full desktop & mobile web workspace, installable as a PWA / desktop app |
 | **iPhone & iPad** | [Download on the App Store](https://apps.apple.com/app/curioflow/id6838046177) (iOS & iPadOS 17+) | Native SwiftUI client with offline reading & local search, highlights & notes, on-demand translation, progress sync, and Share Sheet saving for links & PDFs |
+| **Kindle** | [Download install pack](https://github.com/zellux/curioflow-web/releases/tag/kindle-v0.1.0) (jailbroken Paperwhite & Colorsoft, firmware 5.16.3+ `kindlehf`) | Native Linux E-Ink client with offline SQLite sync, paginated 300 PPI book serif & CJK typography, highlights, and QR-code device pairing |
 | **Chrome & Chromium** | [Save to Curioflow](https://chromewebstore.google.com/detail/save-to-curioflow/pmllmlmnfbddhbkgpngnmgdphpnmbbkl) | One-click saving (`Alt+Shift+S`) directly to your own server with no third-party relay |
 
 ### iPhone & iPad
