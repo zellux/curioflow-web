@@ -228,19 +228,20 @@ html[data-sidebar-source-section]:not([data-sidebar-source-section="newsletters"
   color: var(--ink2);
 }
 
+/* Section headers (RSS / Atom, Newsletters) sit above folders and feeds, so they are a
+   step larger and bolder than the rows below rather than a small uppercase label. */
 .feedHeaderLink {
   display: flex;
   align-items: center;
   flex: 1;
   min-width: 0;
   border-radius: var(--radius-sm);
-  color: var(--ink3);
+  color: var(--ink);
   font-family: var(--ui);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  letter-spacing: -0.005em;
   padding: 5px 8px 5px 6px;
-  text-transform: uppercase;
 }
 
 /* Section headers stay headings when active: accent text, no row pill. */
@@ -269,7 +270,7 @@ html[data-sidebar-source-section]:not([data-sidebar-source-section="newsletters"
   margin-left: auto;
   color: var(--ink3);
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
@@ -284,15 +285,6 @@ html[data-sidebar-source-section]:not([data-sidebar-source-section="newsletters"
   transform: rotate(90deg);
 }
 
-.sideGroup h2 {
-  margin: 0 0 9px;
-  color: var(--ink3);
-  font-family: var(--ui);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 
 .feedSideRow {
   position: relative;
