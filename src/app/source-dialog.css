@@ -1600,3 +1600,130 @@
 
 .addSourceAlternatives button:hover { border-color: var(--accent); background: var(--accent-soft); }
 .addSourceAlternatives button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Feed folder dialogs (move feed, rename folder, delete folder). */
+.folderDialogForm {
+  display: grid;
+  gap: 16px;
+}
+
+.folderChoiceList {
+  display: grid;
+  gap: 2px;
+  max-height: min(46vh, 360px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 4px;
+}
+
+.folderChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  padding: 8px 10px;
+}
+
+.folderChoice:hover {
+  background: var(--paper);
+}
+
+.folderChoice:has(input:checked) {
+  background: var(--accent-soft);
+}
+
+.folderChoice input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.folderChoice strong {
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.folderChoice small {
+  display: block;
+  color: var(--ink3);
+  font-size: var(--fs-sm);
+}
+
+.folderNameInput {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: var(--fs-ui);
+  padding: 9px 11px;
+}
+
+.folderChoiceList .folderNameInput {
+  width: calc(100% - 16px);
+  margin: 2px 8px 6px;
+}
+
+.folderNameInput:focus {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  outline-offset: 0;
+}
+
+.folderDialogError {
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.folderDialogActions {
+  display: flex;
+  gap: 10px;
+}
+
+.folderDialogActions button {
+  flex: 1;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  padding: 11px;
+  text-align: center;
+}
+
+.folderDialogActions .dialogCancelButton {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink2);
+}
+
+.folderDialogActions .dialogCancelButton:hover {
+  border-color: var(--ink2);
+}
+
+.folderDialogSubmit {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.folderDialogSubmit.isDanger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.folderDialogSubmit:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.folderDialogSubmit:not(:disabled):hover {
+  opacity: 0.9;
+}

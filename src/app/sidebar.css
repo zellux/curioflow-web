@@ -356,6 +356,66 @@ html[data-sidebar-source-section]:not([data-sidebar-source-section="newsletters"
   font-variant-numeric: tabular-nums;
 }
 
+/* Folder header with a hover "…" menu (rename / delete) that replaces the unread count. */
+.feedCategoryHeaderRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.feedCategoryHeaderRow .feedCategoryHeader {
+  flex: 1;
+  min-width: 0;
+}
+
+/* No transform here: it would become the containing block of the fixed-position menu. */
+.feedCategoryHeaderRow .feedCategoryMore {
+  position: absolute;
+  top: 8px;
+  bottom: 2px;
+  right: 4px;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.feedCategoryMore .readerMoreTrigger {
+  width: 26px;
+  height: 26px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink3);
+}
+
+.feedCategoryMore .readerMoreTrigger:hover {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.feedCategoryHeaderRow:hover .feedCategoryMore,
+.feedCategoryMore:focus-within,
+.feedCategoryMore[data-open="true"] {
+  opacity: 1;
+}
+
+.feedCategoryHeaderRow:hover .feedCategoryHeader strong,
+.feedCategoryHeaderRow:has(.feedCategoryMore:focus-within) .feedCategoryHeader strong,
+.feedCategoryHeaderRow:has(.feedCategoryMore[data-open="true"]) .feedCategoryHeader strong {
+  visibility: hidden;
+}
+
+@media (hover: none) {
+  .feedCategoryHeaderRow .feedCategoryMore {
+    opacity: 1;
+  }
+
+  .feedCategoryHeader strong {
+    margin-right: 28px;
+  }
+}
+
 .feedSideLink {
   position: relative;
   z-index: 1;

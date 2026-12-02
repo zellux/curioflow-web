@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FeedFolderMenu } from "@/app/feed-folder-controls";
+import { sortedFolderNames } from "@/app/feed-folders";
 import { getUiCopy, pickLocale, type SystemLanguage } from "@/app/i18n";
 import { WarningTriangleIcon } from "@/app/item-icons";
 import { appHref } from "@/app/routes";
@@ -16,23 +18,6 @@ type SidebarSource = {
 
 type SourceSection = "feeds" | "newsletters";
 type SourceKind = "feed" | "newsletter";
-
-const CATEGORY_ORDER = [
-  "Technology",
-  "Research",
-  "Essays & Ideas",
-  "Products",
-  "Design",
-  "Apps",
-  "Dev",
-  "Machine Learning",
-  "Math + Algorithm",
-  "Friends",
-  "My Own Blogs",
-  "Trends",
-  "Others",
-  "All"
-];
 
 const OPEN_SECTION_STORAGE_KEY = "curioflow-sidebar-open-source-section";
 const LEGACY_FEEDS_OPEN_STORAGE_KEY = "curioflow-sidebar-feeds-open";
@@ -129,16 +114,7 @@ export function FeedSidebarSection({
   const [collapsedCategories, setCollapsedCategories] = useState(() => cachedCollapsedCategories);
   const rootSources = rssSources.filter((source) => !source.category);
   const activeSourceCategory = rssSources.find((source) => source.id === activeSourceId)?.category ?? null;
-  const categoryNames = Array.from(
-    new Set(rssSources.map((source) => source.category).filter((category): category is string => Boolean(category)))
-  ).sort((a, b) => {
-    const aIndex = CATEGORY_ORDER.indexOf(a);
-    const bIndex = CATEGORY_ORDER.indexOf(b);
-    if (aIndex !== -1 || bIndex !== -1) {
-      return (aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex) - (bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex);
-    }
-    return a.localeCompare(b);
-  });
+  const categoryNames = sortedFolderNames(rssSources.map((source) => source.category));
 
   function toggleCategory(category: string) {
     setCollapsedCategories((current) => {
@@ -146,6 +122,17 @@ export function FeedSidebarSection({
         ...current,
         [category]: !(current[category] ?? (activeSourceCategory !== category))
       };
+      saveCollapsedCategoriesPreference(next);
+      return next;
+    });
+  }
+
+  // Keep a renamed folder's expanded/collapsed state under its new name.
+  function handleFolderRenamed(from: string, to: string) {
+    setCollapsedCategories((current) => {
+      if (current[from] === undefined) return current;
+      const { [from]: state, ...rest } = current;
+      const next = { ...rest, [to]: state };
       saveCollapsedCategoriesPreference(next);
       return next;
     });
@@ -273,18 +260,26 @@ export function FeedSidebarSection({
 
               return (
                 <div className="feedCategory" key={category}>
-                  <button
-                    aria-expanded={isOpen}
-                    className="feedCategoryHeader"
-                    onClick={() => toggleCategory(category)}
-                    type="button"
-                  >
-                    <span>
-                      <span className={`sideGroupChevron ${isOpen ? "isOpen" : ""}`}><ChevronIcon size={10} strokeWidth={2.6} /></span>
-                      {category}
-                    </span>
-                    <UnreadCount count={categoryUnreadCount} />
-                  </button>
+                  <div className="feedCategoryHeaderRow">
+                    <button
+                      aria-expanded={isOpen}
+                      className="feedCategoryHeader"
+                      onClick={() => toggleCategory(category)}
+                      type="button"
+                    >
+                      <span>
+                        <span className={`sideGroupChevron ${isOpen ? "isOpen" : ""}`}><ChevronIcon size={10} strokeWidth={2.6} /></span>
+                        {category}
+                      </span>
+                      <UnreadCount count={categoryUnreadCount} />
+                    </button>
+                    <FeedFolderMenu
+                      feedCount={categorySources.length}
+                      folder={category}
+                      locale={locale}
+                      onRenamed={handleFolderRenamed}
+                    />
+                  </div>
                   {isOpen ? categorySources.map((source) => renderSourceRow(source, "feed", "feedSideRowNested")) : null}
                 </div>
               );

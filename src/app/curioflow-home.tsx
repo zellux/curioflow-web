@@ -31,6 +31,8 @@ import { getRecentDigestItems, getTodayReadableSaveCount } from "@/server/digest
 import { readLlmSummaryFromMetadata } from "@/server/summary-metadata";
 import { DeleteChatThreadButton, MarkStreamReadButton, UnsubscribeSourceButton } from "@/app/confirm-dialog-buttons";
 import { FeedAutoSaveToggle } from "@/app/feed-auto-save-toggle";
+import { MoveFeedToFolderButton } from "@/app/feed-folder-controls";
+import { sortedFolderNames } from "@/app/feed-folders";
 import { FeedItemCard, PaginationControls } from "@/app/feed-item-card";
 import { readerRevision } from "@/server/reader-revision";
 import { ReaderStatusRefresh } from "@/app/reader-status-refresh";
@@ -382,6 +384,15 @@ function LibraryView({
                   locale={locale}
                   sourceId={activeSource.id}
                   variant="menu"
+                />
+              ) : null}
+              {isFeedPage ? (
+                <MoveFeedToFolderButton
+                  currentFolder={activeSource.category}
+                  folders={sortedFolderNames(sources.filter((source) => source.type === "rss").map((source) => source.category))}
+                  locale={locale}
+                  sourceId={activeSource.id}
+                  sourceName={activeSource.name}
                 />
               ) : null}
               {isFeedPage || activeSource?.type === "newsletter" ? (
