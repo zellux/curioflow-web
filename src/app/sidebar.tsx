@@ -29,14 +29,15 @@ type SidebarSource = {
   name: string;
   type: string;
   category: string | null;
+  folderPosition?: number | null;
   status: string;
   streamUnreadCount: number;
   unreadCount: number;
   _count: { items: number };
 };
 
-function subscriptionRow({ id, name, category, status, unreadCount }: SidebarSource) {
-  return { id, name, category, status, unreadCount };
+function subscriptionRow({ id, name, category, folderPosition, status, unreadCount }: SidebarSource) {
+  return { id, name, category, folderPosition, status, unreadCount };
 }
 
 function LibraryIcon() {

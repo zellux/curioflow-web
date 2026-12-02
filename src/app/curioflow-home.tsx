@@ -31,7 +31,7 @@ import { getRecentDigestItems, getTodayReadableSaveCount } from "@/server/digest
 import { readLlmSummaryFromMetadata } from "@/server/summary-metadata";
 import { DeleteChatThreadButton, MarkStreamReadButton, UnsubscribeSourceButton } from "@/app/confirm-dialog-buttons";
 import { FeedAutoSaveToggle } from "@/app/feed-auto-save-toggle";
-import { MoveFeedToFolderButton } from "@/app/feed-folder-controls";
+import { ManageFoldersButton, MoveFeedToFolderButton } from "@/app/feed-folder-controls";
 import { sortedFolderNames } from "@/app/feed-folders";
 import { FeedItemCard, PaginationControls } from "@/app/feed-item-card";
 import { readerRevision } from "@/server/reader-revision";
@@ -364,6 +364,14 @@ function LibraryView({
               <LibraryTotal inboxPage={inboxPage} copy={copy} />
             </Suspense>
           ) : null}
+          {subscriptionKind === "feed" && !activeSource ? (
+            <ManageFoldersButton
+              feeds={sources
+                .filter((source) => source.type === "rss")
+                .map((source) => ({ id: source.id, name: source.name, category: source.category, folderPosition: source.folderPosition }))}
+              locale={locale}
+            />
+          ) : null}
           {subscriptionKind ? (
             <ReaderMoreMenu
               className="libraryHeadingMore"
@@ -389,7 +397,7 @@ function LibraryView({
               {isFeedPage ? (
                 <MoveFeedToFolderButton
                   currentFolder={activeSource.category}
-                  folders={sortedFolderNames(sources.filter((source) => source.type === "rss").map((source) => source.category))}
+                  folders={sortedFolderNames(sources.filter((source) => source.type === "rss"))}
                   locale={locale}
                   sourceId={activeSource.id}
                   sourceName={activeSource.name}

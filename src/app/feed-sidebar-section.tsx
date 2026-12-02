@@ -12,6 +12,7 @@ type SidebarSource = {
   id: string;
   name: string;
   category: string | null;
+  folderPosition?: number | null;
   status: string;
   unreadCount: number;
 };
@@ -114,7 +115,7 @@ export function FeedSidebarSection({
   const [collapsedCategories, setCollapsedCategories] = useState(() => cachedCollapsedCategories);
   const rootSources = rssSources.filter((source) => !source.category);
   const activeSourceCategory = rssSources.find((source) => source.id === activeSourceId)?.category ?? null;
-  const categoryNames = sortedFolderNames(rssSources.map((source) => source.category));
+  const categoryNames = sortedFolderNames(rssSources);
 
   function toggleCategory(category: string) {
     setCollapsedCategories((current) => {

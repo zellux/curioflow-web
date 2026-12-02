@@ -1727,3 +1727,351 @@
 .folderDialogSubmit:not(:disabled):hover {
   opacity: 0.9;
 }
+
+/* Manage folders panel (Subscriptions page). */
+.manageFoldersPanel {
+  display: flex;
+  flex-direction: column;
+  width: 600px;
+  max-height: min(86vh, 760px);
+}
+
+.manageFoldersPanel > p {
+  margin-bottom: 14px;
+}
+
+.manageFoldersPanel > .folderDialogError {
+  margin-bottom: 10px;
+}
+
+.manageFolderList {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -6px;
+  padding: 2px 6px;
+}
+
+.manageFolderEmpty {
+  color: var(--ink3) !important;
+}
+
+.manageFolderGroup {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.manageFolderHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 10px 7px 14px;
+}
+
+.manageFolderTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.manageFolderTitle svg {
+  flex: none;
+  align-self: center;
+  color: var(--ink3);
+}
+
+.manageFolderTitle strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: var(--fs-ui);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manageFolderTitle small {
+  flex: none;
+  color: var(--ink3);
+  font-size: var(--fs-sm);
+}
+
+.manageFolderActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.manageFolderActions.isConfirming span {
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+}
+
+.manageFolderAction {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink2);
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+.manageFolderAction:hover:not(:disabled) {
+  border-color: var(--ink2);
+  color: var(--ink);
+}
+
+.manageFolderAction.isDangerText {
+  color: var(--danger);
+}
+
+.manageFolderAction.isDangerText:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.manageFolderAction.isPrimary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.manageFolderAction.isDanger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.manageFolderAction.isPrimary:hover:not(:disabled),
+.manageFolderAction.isDanger:hover:not(:disabled) {
+  color: var(--on-accent);
+  opacity: 0.9;
+}
+
+.manageFolderAction:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.manageFolderGroup ul {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.manageFolderFeed {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 3px 12px 3px 20px;
+}
+
+.manageFolderFeed:hover {
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+
+.manageFolderFeedName {
+  overflow: hidden;
+  color: var(--ink2);
+  font-family: var(--ui);
+  font-size: var(--fs-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+
+.manageFolderInlineForm {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.manageFolderInlineForm .folderNameInput {
+  flex: 1;
+  min-width: 0;
+  max-width: 260px;
+  padding: 6px 9px;
+}
+
+.manageFoldersFooter {
+  margin-top: 16px;
+}
+
+
+.manageFoldersTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.manageFoldersTop h2 {
+  margin: 0;
+}
+
+.manageFolderCreate {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+
+.manageFolderGroup.isRoot .manageFolderHeader {
+  min-height: 38px;
+}
+
+.manageFolderGroup.isRoot .manageFolderTitle strong {
+  color: var(--ink2);
+}
+
+.manageFolderTitle {
+  align-items: center;
+}
+
+.manageDragHandle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink3);
+  cursor: grab;
+  touch-action: none;
+}
+
+.manageDragHandle:hover:not(:disabled),
+.manageDragHandle:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.manageDragHandle:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 0;
+}
+
+
+.manageFoldersPanel.isDraggingAny,
+.manageFoldersPanel.isDraggingAny .manageDragHandle {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.manageFolderFeed.isDragging,
+.manageFolderGroup.isDragging {
+  opacity: 0.4;
+}
+
+.manageFolderGroup.isDropTarget {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* Insertion line for the drop position. */
+.manageFolderFeed.isDropBefore::before,
+.manageFolderFeed.isDropAfter::after,
+.manageFolderGroup.isDropBefore::before,
+.manageFolderGroup.isDropAfter::after {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  content: "";
+  pointer-events: none;
+}
+
+.manageFolderFeed.isDropBefore::before {
+  top: -1px;
+}
+
+.manageFolderFeed.isDropAfter::after {
+  bottom: -1px;
+}
+
+.manageFolderGroup {
+  position: relative;
+}
+
+.manageFolderGroup.isDropBefore::before {
+  top: -8px;
+  left: 0;
+  right: 0;
+}
+
+.manageFolderGroup.isDropAfter::after {
+  bottom: -8px;
+  left: 0;
+  right: 0;
+}
+
+.manageFolderEmptyDrop {
+  margin: 6px 12px 8px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink3);
+  font-family: var(--ui);
+  font-size: var(--fs-sm);
+  padding: 10px;
+  text-align: center;
+}
+
+.manageFolderEmptyDrop.isActive {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.manageDragGhost {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 280px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgba(20, 16, 12, 0.18);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  padding: 7px 11px;
+  pointer-events: none;
+}
+
+.manageDragGhost span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
