@@ -28,6 +28,7 @@ export function appHref(params: AppRouteParams): Route {
     delete query.add;
     pathname = `/add/${segment(add)}`;
   } else if (query.item) {
+    // Reader page for a single saved item: /item/<itemId>.
     const item = query.item;
     delete query.item;
     pathname = `/item/${segment(item)}`;
@@ -50,6 +51,8 @@ export function appHref(params: AppRouteParams): Route {
   } else if (query.filter === "newsletters") {
     pathname = "/subscriptions";
   } else if (query.read) {
+    // Library list filtered by read status (/read/all, /read/unread, ...). Not the reader page;
+    // single items open at /item/<itemId>.
     const read = query.read;
     delete query.read;
     pathname = `/read/${segment(read)}`;
