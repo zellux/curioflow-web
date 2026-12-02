@@ -1,4 +1,5 @@
 import { pickLocale, type SystemLanguage } from "@/app/i18n";
+import { ExternalLinkIcon } from "@/app/item-icons";
 
 export function getClientDownloadsCopy(locale: SystemLanguage) {
   return pickLocale(locale, {
@@ -69,7 +70,8 @@ export function ClientDownloads({ copy }: { copy: ReturnType<typeof getClientDow
             <h3 className="settingsSubsectionTitle">{name}</h3>
             {description && <p>{description}</p>}
             <a href={href} target="_blank" rel="noreferrer">
-              {label} <span aria-hidden="true">↗</span>
+              <span>{label}</span>
+              <ExternalLinkIcon size={14} />
             </a>
           </li>
         ))}

@@ -734,10 +734,20 @@
 }
 
 .settingsClientDownloads a {
+  align-items: center;
   color: var(--accent);
+  display: inline-flex;
   font-size: var(--fs-ui);
+  gap: 5px;
+}
+
+.settingsClientDownloads a span {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.settingsClientDownloads a svg {
+  flex: none;
 }
 
 .settingsImportGroup {
