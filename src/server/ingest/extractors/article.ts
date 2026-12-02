@@ -28,6 +28,7 @@ export {
   type HtmlFetchResult,
   type LinkedPdfExtraction
 } from "./common.ts";
+export { extractThreadsPostFromDocument } from "./sites/threads.ts";
 export { extractTwitterSyndicationArticle, twitterArticleHtml, twitterNoteTweetHtml } from "./sites/twitter.ts";
 export { extractWeChatArticleFromDocument, isWeChatArticleUrl } from "./sites/wechat.ts";
 

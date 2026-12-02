@@ -338,3 +338,135 @@ test("Twitter extractor expands a quoted Note Tweet", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+const THREADS_POST_URL = "https://www.threads.com/@demo_author/post/ABC123xyz";
+
+function threadsPost(code: string, username: string, overrides: Record<string, unknown> = {}) {
+  return {
+    code,
+    pk: `${code}-pk`,
+    id: `${code}-id`,
+    taken_at: 1767225600,
+    detected_language: "en",
+    like_count: 42,
+    caption: { text: `Caption for ${code}` },
+    user: { username, full_name: username === "demo_author" ? "Demo Author" : "Someone Else" },
+    image_versions2: { candidates: [] },
+    carousel_media: null,
+    video_versions: null,
+    text_post_app_info: { id: `TextPostAppInfo:${code}`, text_fragments: { fragments: [] } },
+    ...overrides
+  };
+}
+
+function threadsHtml(payloads: unknown[], head = "") {
+  const scripts = payloads
+    .map((payload) => `<script type="application/json" data-sjs>${JSON.stringify(payload)}</script>`)
+    .join("");
+  return `<html><head>${head}<title>Threads</title></head><body><div>Back</div><div>Log in</div>${scripts}</body></html>`;
+}
+
+function threadsFetched(html: string, finalUrl = THREADS_POST_URL): HtmlFetchResult {
+  return { html, finalUrl, contentType: "text/html", fetchProfile: "browser-navigation" };
+}
+
+test("Threads extractor reads the post and the author's own thread from embedded JSON", () => {
+  const main = threadsPost("ABC123xyz", "demo_author", {
+    caption: { text: "Opening post mentioning @friend with a link" },
+    carousel_media: [
+      { image_versions2: { candidates: [
+        { url: "https://cdn.example.com/small.jpg", width: 320 },
+        { url: "https://cdn.example.com/large.jpg", width: 1440 }
+      ] }, accessibility_caption: "A rocket on the pad" },
+      { image_versions2: { candidates: [{ url: "https://cdn.example.com/clip-poster.jpg", width: 1080 }] }, video_versions: [{ url: "https://cdn.example.com/clip.mp4" }] }
+    ],
+    text_post_app_info: {
+      id: "TextPostAppInfo:ABC123xyz",
+      text_fragments: { fragments: [
+        { fragment_type: "plaintext", plaintext: "Opening post mentioning " },
+        { fragment_type: "mention", plaintext: "@friend", mention_fragment: { mentioned_user: { username: "friend" } } },
+        { fragment_type: "plaintext", plaintext: " with a " },
+        { fragment_type: "link", plaintext: "link", link_fragment: { uri: "https://l.threads.com/?u=https%3A%2F%2Fexample.com%2Fstory" } }
+      ] },
+      link_preview_attachment: {
+        url: "https://l.threads.com/?u=https%3A%2F%2Fexample.com%2Fstory",
+        title: "Example story",
+        display_url: "example.com"
+      }
+    }
+  });
+  const otherReply = threadsPost("REPLY0001", "someone_else", { caption: { text: "A reply from another account" } });
+  const continuation = threadsPost("CONT00001", "demo_author", { caption: { text: "Second post in the author's thread" } });
+  const html = threadsHtml([
+    { require: [{ result: { data: { media: main, relatedPosts: { threads: [{ thread_items: [{ post: otherReply }] }] } } } }] },
+    { require: [{ result: { data: { media: {
+      id: "TextPostAppInfo:ABC123xyz",
+      direct_replies: { edges: [{ node: { posts: { edges: [{ node: otherReply }] } } }] },
+      self_thread: { posts: { edges: [{ node: continuation }] } }
+    } } } }] }
+  ]);
+
+  const result = extractArticleFromHtml(threadsFetched(html));
+
+  assert.equal(result.parserVersion, "threads-embedded-json-v1");
+  assert.equal(result.title, "Demo Author (@demo_author) on Threads");
+  assert.equal(result.author, "Demo Author (@demo_author)");
+  assert.equal(result.language, "en");
+  assert.equal(result.publishedAt?.toISOString(), "2026-01-01T00:00:00.000Z");
+  assert.equal(result.metadata.extractionScope, "post_self_thread");
+  assert.equal(result.metadata.selfThreadPostCount, 1);
+  assert.match(result.text, /^Opening post mentioning @friend with a link/);
+  assert.match(result.text, /Second post in the author's thread/);
+  assert.doesNotMatch(result.text, /another account|Log in/);
+  const contentHtml = result.contentHtml ?? "";
+  assert.match(contentHtml, /<a href="https:\/\/www\.threads\.com\/@friend">@friend<\/a>/);
+  assert.match(contentHtml, /<a href="https:\/\/example\.com\/story">link<\/a>/);
+  assert.match(contentHtml, /<a href="https:\/\/example\.com\/story">Example story<\/a> \(example\.com\)/);
+  assert.match(contentHtml, /<img src="https:\/\/cdn\.example\.com\/large\.jpg" alt="A rocket on the pad"/);
+  assert.match(contentHtml, /clip-poster\.jpg[\s\S]*Watch on Threads/);
+  assert.match(contentHtml, /<hr><p>Second post/);
+});
+
+test("Threads extractor renders long-text attachments with headings and styles", () => {
+  const main = threadsPost("ABC123xyz", "demo_author", {
+    caption: { text: "Short intro" },
+    text_post_app_info: {
+      id: "TextPostAppInfo:ABC123xyz",
+      text_fragments: { fragments: [{ fragment_type: "plaintext", plaintext: "Short intro" }] },
+      snippet_attachment_info: {
+        title: null,
+        text_fragments: { fragments: [
+          { plaintext: "Section heading", styling_info: { is_bold: true } },
+          { plaintext: "\n\nBody with ", styling_info: null },
+          { plaintext: "emphasis", styling_info: { is_italic: true } },
+          { plaintext: " and <tags>.", styling_info: null }
+        ] }
+      }
+    }
+  });
+
+  const result = extractArticleFromHtml(threadsFetched(threadsHtml([{ data: { media: main } }])));
+
+  assert.equal(result.metadata.extractionScope, "post");
+  assert.match(result.text, /Short intro\n\nSection heading\n\nBody with emphasis and <tags>\./);
+  assert.match(result.contentHtml ?? "", /<p>Short intro<\/p><h3>Section heading<\/h3><p>Body with <em>emphasis<\/em> and &lt;tags&gt;\.<\/p>/);
+});
+
+test("Threads extractor falls back to meta tags and reports unavailable posts", () => {
+  const withMeta = threadsHtml([], '<meta property="og:title" content="Demo Author (@demo_author) on Threads"><meta property="og:description" content="Post text from meta">');
+  const fallback = extractArticleFromHtml(threadsFetched(withMeta));
+  assert.equal(fallback.parserVersion, "threads-meta-v1");
+  assert.equal(fallback.text, "Post text from meta");
+  assert.equal(fallback.author, "Demo Author (@demo_author)");
+
+  assert.throws(() => extractArticleFromHtml(threadsFetched(threadsHtml([]))),
+    (error) => error instanceof ArticleExtractionError && /did not include the post data/.test(error.message));
+  assert.throws(() => extractArticleFromHtml(threadsFetched(threadsHtml([]), "https://www.threads.com/?error=invalid_post")),
+    (error) => error instanceof ArticleExtractionError && /unavailable/.test(error.message));
+});
+
+test("site extractors only apply their fetch options to their own hosts", () => {
+  assert.equal(maxHtmlBytesForUrl("https://www.threads.com/@demo_author/post/ABC123xyz"), maxHtmlBytesForUrl("https://example.com/post"));
+  assert.equal(articleFetchHeadersForUrl("https://www.threads.net/@demo_author/post/ABC123xyz")["accept-language"], "en-US,en;q=0.9");
+  assert.ok(maxHtmlBytesForUrl(WECHAT_URL) > maxHtmlBytesForUrl("https://example.com/post"));
+});
