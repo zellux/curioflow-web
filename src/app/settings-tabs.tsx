@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-export type SettingsTab = "style" | "language" | "model" | "import" | "newsletter" | "account";
+export type SettingsTab = "style" | "language" | "model" | "import" | "newsletter" | "account" | "clients";
 type SettingsTabLabels = {
   account: string;
   importFeeds: string;
   language: string;
   languageModel: string;
   newsletter: string;
+  otherClients: string;
   readingStyle: string;
   title: string;
 };
@@ -56,6 +57,14 @@ function NewsletterIcon() {
   );
 }
 
+function DownloadIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" />
+    </svg>
+  );
+}
+
 export function SettingsTabs({
   activeTab,
   children,
@@ -78,7 +87,8 @@ export function SettingsTabs({
     { icon: <ChipIcon />, key: "model", label: labels.languageModel },
     { icon: <ImportIcon />, key: "import", label: labels.importFeeds },
     { icon: <NewsletterIcon />, key: "newsletter", label: labels.newsletter },
-    { icon: <AccountIcon />, key: "account", label: labels.account }
+    { icon: <AccountIcon />, key: "account", label: labels.account },
+    { icon: <DownloadIcon />, key: "clients", label: labels.otherClients }
   ];
 
   return (

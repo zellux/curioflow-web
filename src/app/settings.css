@@ -707,8 +707,37 @@
 .settingsTabsShell[data-active-tab="import"] .settingsPanelPane--import,
 .settingsTabsShell[data-active-tab="newsletter"] .settingsPanelPane--newsletter,
 .settingsTabsShell[data-active-tab="tasks"] .settingsPanelPane--tasks,
-.settingsTabsShell[data-active-tab="account"] .settingsPanelPane--account {
+.settingsTabsShell[data-active-tab="account"] .settingsPanelPane--account,
+.settingsTabsShell[data-active-tab="clients"] .settingsPanelPane--clients {
   display: block;
+}
+
+.settingsClientDownloads {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.settingsClientDownloads li {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+
+.settingsClientDownloads h3 {
+  margin: 0 0 4px;
+}
+
+.settingsClientDownloads p {
+  color: var(--ink2);
+  font-size: var(--fs-ui);
+  margin: 0 0 4px;
+}
+
+.settingsClientDownloads a {
+  color: var(--accent);
+  font-size: var(--fs-ui);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .settingsImportGroup {

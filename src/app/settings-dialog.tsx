@@ -9,6 +9,7 @@ import { NewsletterAddressPanel } from "@/app/newsletter-address-panel";
 import { DeviceSignInPanel } from "@/app/device-sign-in-panel";
 import { ArticleImportForm } from "@/app/article-import-form";
 import { OpmlImportForm } from "@/app/opml-import-form";
+import { ClientDownloads, getClientDownloadsCopy } from "@/app/client-downloads";
 import { ReadingStyleSettings, type ReadingStyleInitialState } from "@/app/reading-style-settings";
 import { ensureAllReadingFontStylesheets } from "@/app/reading-fonts";
 import { SettingsTabs, type SettingsTab } from "@/app/settings-tabs";
@@ -84,6 +85,7 @@ export function SettingsDialog({
   userName
 }: SettingsDialogProps) {
   const copy = getUiCopy(locale);
+  const clientDownloadsCopy = getClientDownloadsCopy(locale);
   const resolvedInitialTab: SettingsTab = passwordStatus ? "account" : llmError ? "model" : initialTab;
   const panelRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -309,6 +311,7 @@ export function SettingsDialog({
           language: copy.settings.language,
           languageModel: copy.settings.languageModel,
           newsletter: copy.settings.newsletter,
+          otherClients: clientDownloadsCopy.title,
           readingStyle: copy.settings.readingStyle,
           title: copy.settings.title
         }} onTabChange={changeTab}>
@@ -403,6 +406,7 @@ export function SettingsDialog({
               <button className="settingsSignOutAction" type="submit">{copy.settings.signOut}</button>
             </form>
           </section>
+          <ClientDownloads copy={clientDownloadsCopy} />
         </SettingsTabs>
         <div className="settingsMeta">
           {activeTab !== "style" ? (
