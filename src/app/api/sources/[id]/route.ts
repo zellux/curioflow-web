@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { apiErrorResponse } from "@/server/api-errors";
 import { requireCurrentLibrary } from "@/server/auth";
+import { parseFolderName } from "@/server/source-folders";
 import { unsubscribeSourceFromLibrary } from "@/server/sources";
 
 const SOURCE_STATUSES = new Set(["active", "paused", "error", "unsubscribed", "blocked", "provisional"]);
@@ -12,11 +13,17 @@ type Params = {
 
 export async function PATCH(request: Request, { params }: Params) {
   const { id } = await params;
-  const body = (await request.json().catch(() => null)) as { autoSaveToLibrary?: unknown; name?: string; status?: string } | null;
+  const body = (await request.json().catch(() => null)) as { autoSaveToLibrary?: unknown; category?: unknown; name?: string; status?: string } | null;
   const name = body?.name?.trim();
   const hasAutoSavePreference = body?.autoSaveToLibrary !== undefined;
+  // `category` is the feed's folder; null or "" moves the feed to the top level.
+  const hasCategory = body?.category !== undefined;
+  const category = hasCategory ? parseFolderName(body?.category) : null;
 
-  if (!body || (!body.status && !name && !hasAutoSavePreference)) return NextResponse.json({ error: "name, status, or autoSaveToLibrary is required" }, { status: 400 });
+  if (!body || (!body.status && !name && !hasAutoSavePreference && !hasCategory)) {
+    return NextResponse.json({ error: "name, status, autoSaveToLibrary, or category is required" }, { status: 400 });
+  }
+  if (category && !category.ok) return NextResponse.json({ error: category.error }, { status: 400 });
   if (body.status && !SOURCE_STATUSES.has(body.status)) return NextResponse.json({ error: "invalid source status" }, { status: 400 });
   if (body.name !== undefined && (!name || name.length > 120)) return NextResponse.json({ error: "name must be between 1 and 120 characters" }, { status: 400 });
   if (hasAutoSavePreference && typeof body.autoSaveToLibrary !== "boolean") return NextResponse.json({ error: "autoSaveToLibrary must be a boolean" }, { status: 400 });
@@ -31,6 +38,9 @@ export async function PATCH(request: Request, { params }: Params) {
     if (hasAutoSavePreference && existing.type !== "rss") {
       return NextResponse.json({ error: "autoSaveToLibrary is only valid for RSS sources" }, { status: 400 });
     }
+    if (hasCategory && existing.type !== "rss") {
+      return NextResponse.json({ error: "category is only valid for RSS sources" }, { status: 400 });
+    }
 
     await prisma.$transaction([
       prisma.source.update({
@@ -38,7 +48,8 @@ export async function PATCH(request: Request, { params }: Params) {
         data: {
           ...(name ? { name } : {}),
           ...(body.status ? { status: body.status } : {}),
-          ...(typeof body.autoSaveToLibrary === "boolean" ? { autoSaveToLibrary: body.autoSaveToLibrary } : {})
+          ...(typeof body.autoSaveToLibrary === "boolean" ? { autoSaveToLibrary: body.autoSaveToLibrary } : {}),
+          ...(category?.ok ? { category: category.name } : {})
         }
       }),
       ...(existing.type === "newsletter" && body.status === "blocked"
