@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { pickLocale, type SystemLanguage } from "@/app/i18n";
+import { ITEM_NOTICE_EVENT, type ItemNotice } from "@/app/item-action-form";
 import { snippetReadingLanguage } from "@/app/reader-language";
 import { useReaderLanguage, useSelectReaderLanguage } from "@/app/reader-translation";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -39,7 +41,13 @@ type ReaderHighlighterProps = {
   annotations: AnnotationInput[];
   itemId: string;
   itemTitle: string;
+  locale: SystemLanguage;
   targetId: string;
+};
+
+type AnnotationChange = {
+  annotation: AnnotationInput | null;
+  pending: boolean;
 };
 
 type ViewAnnotation = AnnotationInput & {
@@ -168,7 +176,7 @@ function highlightFirstMatch(root: HTMLElement, annotation: ViewAnnotation, onOp
   }
 }
 
-export function ReaderHighlighter({ annotations, itemId, itemTitle, targetId }: ReaderHighlighterProps) {
+export function ReaderHighlighter({ annotations, itemId, itemTitle, locale, targetId }: ReaderHighlighterProps) {
   const readerLanguage = useReaderLanguage();
   const selectReaderLanguage = useSelectReaderLanguage();
   const router = useRouter();
@@ -176,30 +184,52 @@ export function ReaderHighlighter({ annotations, itemId, itemTitle, targetId }: 
   const jumpAnnotationId = searchParams.get("annotation");
   const jumpLanguageParam = searchParams.get("lang")?.trim() || null;
   const lastJumpedIdRef = useRef<string | null>(null);
+  const nextPendingId = useRef(0);
   const [target, setTarget] = useState<HighlightTarget | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editor, setEditor] = useState<{ id: string; cardKey: string } | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [changes, setChanges] = useState(() => new Map<string, AnnotationChange>());
+  const editingId = editor?.id;
 
-  const viewAnnotations = useMemo(
-    () =>
-      annotations.map((annotation) => ({
-        ...annotation,
-        color: parseAnnotationColor(annotation.locationJson),
-        language: parseAnnotationLanguage(annotation.locationJson)
-      })),
-    [annotations]
-  );
+  useEffect(() => {
+    const serverAnnotations = new Map(annotations.map((annotation) => [annotation.id, annotation]));
+    setChanges((current) => {
+      // Keep local changes visible until a refreshed server snapshot includes them.
+      const unconfirmed = [...current].filter(([id, change]) => {
+        if (change.pending) return true;
+        const saved = serverAnnotations.get(id);
+        return change.annotation ? !saved || saved.note !== change.annotation.note : !!saved;
+      });
+      return unconfirmed.length === current.size ? current : new Map(unconfirmed);
+    });
+  }, [annotations]);
+
+  const viewAnnotations = useMemo(() => {
+    const visible = new Map(annotations.map((annotation) => [annotation.id, annotation]));
+    const added: AnnotationInput[] = [];
+    for (const [id, change] of changes) {
+      if (!change.annotation) visible.delete(id);
+      else if (visible.has(id)) visible.set(id, change.annotation);
+      else added.unshift(change.annotation);
+    }
+    return [...added, ...visible.values()].map((annotation) => ({
+      ...annotation,
+      color: parseAnnotationColor(annotation.locationJson),
+      language: parseAnnotationLanguage(annotation.locationJson)
+    }));
+  }, [annotations, changes]);
 
   const openAnnotation = useCallback(
     (annotationId: string) => {
+      if (isSaving) return;
       const annotation = viewAnnotations.find((entry) => entry.id === annotationId);
       if (annotation && annotation.language !== readerLanguage) {
         selectReaderLanguage?.(annotation.language);
       }
       setNotesOpen(true);
-      setEditingId(annotationId);
+      setEditor((current) => current?.id === annotationId ? current : { id: annotationId, cardKey: annotationId });
       setNoteDraft(annotation?.note ?? "");
 
       requestAnimationFrame(() => {
@@ -209,7 +239,7 @@ export function ReaderHighlighter({ annotations, itemId, itemTitle, targetId }: 
         });
       });
     },
-    [readerLanguage, selectReaderLanguage, viewAnnotations]
+    [isSaving, readerLanguage, selectReaderLanguage, viewAnnotations]
   );
 
   const applyHighlights = useCallback(() => {
@@ -292,70 +322,124 @@ export function ReaderHighlighter({ annotations, itemId, itemTitle, targetId }: 
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [notesOpen]);
 
+  const requestAnnotationChange = async (method: "POST" | "PATCH" | "DELETE", payload: object) => {
+    const response = await fetch(`/api/items/${itemId}/annotations`, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error(`Annotation request failed: ${response.status}`);
+    return response;
+  };
+
+  const reportError = (action: "save" | "remove") => {
+    const copy = pickLocale(locale, {
+      en: { save: "Couldn’t save the annotation. Try again.", remove: "Couldn’t remove the highlight. Try again." },
+      "zh-Hans": { save: "无法保存标注，请重试。", remove: "无法删除高亮，请重试。" },
+      "zh-Hant": { save: "無法儲存標註，請重試。", remove: "無法刪除醒目標示，請重試。" },
+      ja: { save: "注釈を保存できませんでした。再試行してください。", remove: "ハイライトを削除できませんでした。再試行してください。" },
+      ko: { save: "주석을 저장하지 못했습니다. 다시 시도해 주세요.", remove: "하이라이트를 삭제하지 못했습니다. 다시 시도해 주세요." }
+    });
+    window.dispatchEvent(new CustomEvent<ItemNotice>(ITEM_NOTICE_EVENT, { detail: { locale, message: copy[action] } }));
+  };
+
+  const setChange = (id: string, change?: AnnotationChange) => {
+    setChanges((current) => {
+      const next = new Map(current);
+      if (change) next.set(id, change);
+      else next.delete(id);
+      return next;
+    });
+  };
+
   const createHighlight = async (color: string, openNote: boolean) => {
     if (!target || isSaving) return;
+    const savedAt = new Date().toISOString();
+    const location = { targetId, capture: "selection", language: readerLanguage, savedAt };
+    const pending: AnnotationInput = {
+      id: `pending-${++nextPendingId.current}`,
+      quote: target.quote.slice(0, 4000),
+      note: null,
+      locationJson: JSON.stringify({ color, ...location }),
+      createdAt: savedAt
+    };
+    const previousEditor = editor;
+    const previousDraft = noteDraft;
     setIsSaving(true);
-
-    const response = await fetch(`/api/items/${itemId}/annotations`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        color,
-        quote: target.quote,
-        location: {
-          targetId,
-          capture: "selection",
-          language: readerLanguage,
-          savedAt: new Date().toISOString()
-        }
-      })
-    });
-
-    const body = (await response.json().catch(() => null)) as { annotation?: AnnotationInput } | null;
+    setChange(pending.id, { annotation: pending, pending: true });
     window.getSelection()?.removeAllRanges();
     setTarget(null);
-    setIsSaving(false);
-
-    if (openNote && body?.annotation?.id) {
+    if (openNote) {
       setNotesOpen(true);
-      setEditingId(body.annotation.id);
+      setEditor({ id: pending.id, cardKey: pending.id });
       setNoteDraft("");
     }
 
-    router.refresh();
+    try {
+      const response = await requestAnnotationChange("POST", { color, quote: pending.quote, location });
+      const body = (await response.json()) as { annotation?: AnnotationInput } | null;
+      if (!body?.annotation?.id) throw new Error("Missing saved annotation");
+      const saved = body.annotation;
+      setChanges((current) => {
+        const next = new Map(current);
+        next.delete(pending.id);
+        next.set(saved.id, { annotation: saved, pending: false });
+        return next;
+      });
+      setEditor((current) => current?.id === pending.id ? { ...current, id: saved.id } : current);
+      router.refresh();
+    } catch {
+      setChange(pending.id);
+      if (openNote) {
+        setEditor(previousEditor);
+        setNoteDraft(previousDraft);
+        if (!notesOpen) setNotesOpen(false);
+      } else {
+        setEditor((current) => current?.id === pending.id ? null : current);
+      }
+      reportError("save");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const updateNote = async () => {
     if (!editingId || isSaving) return;
+    const annotation = viewAnnotations.find((entry) => entry.id === editingId);
+    if (!annotation) return;
+    const previousChange = changes.get(editingId);
+    const updated = { ...annotation, note: noteDraft.trim() || null };
     setIsSaving(true);
-    await fetch(`/api/items/${itemId}/annotations`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        annotationId: editingId,
-        note: noteDraft
-      })
-    });
-    setEditingId(null);
-    setNoteDraft("");
-    setIsSaving(false);
-    router.refresh();
+    setChange(editingId, { annotation: updated, pending: true });
+    try {
+      await requestAnnotationChange("PATCH", { annotationId: editingId, note: noteDraft });
+      setChange(editingId, { annotation: updated, pending: false });
+      setEditor(null);
+      router.refresh();
+    } catch {
+      setChange(editingId, previousChange);
+      reportError("save");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const deleteAnnotation = async (annotationId: string) => {
     if (isSaving) return;
+    const previousChange = changes.get(annotationId);
     setIsSaving(true);
-    await fetch(`/api/items/${itemId}/annotations`, {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ annotationId })
-    });
-    if (editingId === annotationId) {
-      setEditingId(null);
-      setNoteDraft("");
+    setChange(annotationId, { annotation: null, pending: true });
+    try {
+      await requestAnnotationChange("DELETE", { annotationId });
+      setChange(annotationId, { annotation: null, pending: false });
+      setEditor((current) => current?.id === annotationId ? null : current);
+      router.refresh();
+    } catch {
+      setChange(annotationId, previousChange);
+      reportError("remove");
+    } finally {
+      setIsSaving(false);
     }
-    setIsSaving(false);
-    router.refresh();
   };
 
   return (
@@ -421,8 +505,8 @@ export function ReaderHighlighter({ annotations, itemId, itemTitle, targetId }: 
                   const noteLang = annotation.note ? snippetReadingLanguage(null, annotation.note) : undefined;
                   const draftLang = snippetReadingLanguage(null, noteDraft);
                   return (
-                    <article className="noteCard" data-note-card={annotation.id} key={annotation.id}>
-                      <button className="noteQuote" onClick={() => openAnnotation(annotation.id)} type="button">
+                    <article className="noteCard" data-note-card={annotation.id} key={isEditing ? editor?.cardKey : annotation.id}>
+                      <button className="noteQuote" disabled={isSaving} onClick={() => openAnnotation(annotation.id)} type="button">
                         <span style={{ backgroundColor: annotation.color }} />
                         <strong lang={quoteLang}>{annotation.quote}</strong>
                       </button>
@@ -440,7 +524,7 @@ export function ReaderHighlighter({ annotations, itemId, itemTitle, targetId }: 
                             <button disabled={isSaving} onClick={updateNote} type="button">
                               Save note
                             </button>
-                            <button disabled={isSaving} onClick={() => setEditingId(null)} type="button">
+                            <button disabled={isSaving} onClick={() => setEditor(null)} type="button">
                               Cancel
                             </button>
                             <button
@@ -462,8 +546,9 @@ export function ReaderHighlighter({ annotations, itemId, itemTitle, targetId }: 
                           {annotation.note ? <p lang={noteLang}>{annotation.note}</p> : null}
                           <div>
                             <button
+                              disabled={isSaving}
                               onClick={() => {
-                                setEditingId(annotation.id);
+                                setEditor({ id: annotation.id, cardKey: annotation.id });
                                 setNoteDraft(annotation.note ?? "");
                               }}
                               type="button"

@@ -307,7 +307,7 @@ export async function ReaderView({
         targetId={readerBodyId}
       >
         {SHOW_DRAFT_READING_TOOLS && llmEnabled ? <Link className="saveToggleButton" href={buildHref({ view: "ask", scopeItem: item.id })}><span className="readerActionFull">{rCopy.askAbout}</span><span className="readerActionShort">{rCopy.askShort}</span></Link> : null}
-        <ReaderHighlighter annotations={annotations} itemId={item.id} itemTitle={item.title} targetId={readerBodyId} />
+        <ReaderHighlighter annotations={annotations} itemId={item.id} itemTitle={item.title} locale={locale} targetId={readerBodyId} />
         {readerShowArchive ? (
           <span data-reader-archive="">
             <ItemActionForm action={item.archivedAt ? unarchiveItemAction : archiveItemAction} undoAction={item.archivedAt ? archiveItemAction : unarchiveItemAction}
