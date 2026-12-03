@@ -9,11 +9,17 @@ test("server and page addresses preserve ports and paths but reject unsafe input
   assert.equal(serverAddress(" https://reader.test:8443/ "), "https://reader.test:8443");
   assert.throws(() => serverAddress("http://192.168.1.20:3000"), /Use an HTTPS server address/);
   assert.equal(serverAddress("https://example.com/reader/"), "https://example.com/reader");
+  assert.equal(serverAddress("https://example.com/reader/home"), "https://example.com/reader/home");
   assert.equal(hostPermission("https://reader.test:8443"), "https://reader.test/*");
   for (const url of ["example.com", "file:///tmp", "https://user:pass@example.com", "https://example.com?token=abc", "https://example.com/#foo"]) assert.throws(() => serverAddress(url));
   for (const url of ["chrome://extensions", "file:///tmp/x", "javascript:alert(1)", "https://user:pass@example.com"]) assert.throws(() => pageAddress(url));
   assert.equal(pageAddress("http://example.com/story"), "http://example.com/story");
   assert.equal(pageAddress("https://example.com/story?a=1#part"), "https://example.com/story?a=1#part");
+});
+
+test("a pasted Curioflow home URL resolves to the server origin", () => {
+  assert.equal(serverAddress("https://curioflow.zellux.me/home"), "https://curioflow.zellux.me");
+  assert.equal(serverAddress(" https://reader.test:8443/home/ "), "https://reader.test:8443");
 });
 
 test("save uses session credentials and returns an encoded reader route", async () => {
@@ -122,11 +128,11 @@ for (const [status, heading] of [["saved", "Saved to Curioflow"], ["already-save
   });
 }
 
-test("popup authentication recovery opens the configured server login", async () => {
+test("popup authentication recovery opens the login for a previously saved home URL", async () => {
   const dom = new JSDOM(await readFile(new URL("popup.html", import.meta.url), "utf8"));
   let opened;
   const chrome = {
-    storage: { local: { get: async () => ({ server: "https://reader.test:8443" }) } },
+    storage: { local: { get: async () => ({ server: "https://reader.test:8443/home" }) } },
     tabs: { query: async () => [{ id: 1, url: "https://example.com" }], create: ({ url }) => { opened = url; } },
     runtime: { sendMessage: async () => ({ status: "auth", message: "Please sign in." }) }
   };

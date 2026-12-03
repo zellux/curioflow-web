@@ -14,6 +14,7 @@ chrome.storage.local.get("server").then(({ server }) => {
   if (!server) return;
   try {
     savedServer = serverAddress(server);
+    input.value = savedServer;
     login.hidden = false;
   } catch (error) {
     showStatus(error.message, "error");

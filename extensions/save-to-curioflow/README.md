@@ -10,7 +10,7 @@ Save the current page to your Curioflow library from the Chrome or Chromium tool
 
 1. Open [Save to Curioflow in the Chrome Web Store](https://chromewebstore.google.com/detail/save-to-curioflow/pmllmlmnfbddhbkgpngnmgdphpnmbbkl) and select **Add to Chrome**.
 2. Pin **Save to Curioflow** to the toolbar. Click its icon and select **Set server address**.
-3. Enter the HTTPS base URL of your Curioflow server, such as `https://reader.example.com` or `https://reader.example.com:8443`. Select **Save settings** and grant the requested access.
+3. Enter the HTTPS base URL of your Curioflow server, such as `https://reader.example.com` or `https://reader.example.com:8443`. If you paste the server’s `/home` URL, the extension uses its base URL automatically. Select **Save settings** and grant the requested access.
 4. Select **Sign in to Curioflow** and sign in using the same browser profile.
 5. Open the page you want to save and click the extension icon or press `Alt+Shift+S`. After saving, select **Open article**. You can change the shortcut at `chrome://extensions/shortcuts`.
 

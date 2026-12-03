@@ -4,7 +4,8 @@ export function serverAddress(input) {
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
     throw new Error("Use an HTTPS server address without credentials, a query string, or a fragment.");
   }
-  return url.href.replace(/\/+$/, "");
+  const address = url.href.replace(/\/+$/, "");
+  return address === `${url.origin}/home` ? url.origin : address;
 }
 
 export function hostPermission(server) {
