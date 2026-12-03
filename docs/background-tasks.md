@@ -38,6 +38,16 @@ size limit. Parsing failures are visible as failed tasks and can be retried inde
 of SQS. A crash after import but before task completion is safe to replay because inbound
 message deduplication preserves existing item state.
 
+### Changing the inbound domain
+
+Inbox addresses look like `<name>.<token>@<domain>`. To move to a new domain, add SES
+receipt rules (and MX) for it and set `CURIOFLOW_NEWSLETTER_INBOUND_DOMAIN` to the new
+domain. Each inbox moves to the new domain the next time it is read, keeping `<name>.<token>`,
+and Settings → Newsletter shows the previous address and asks the user to update their
+subscriptions. Recipients are matched by token, so mail sent to the previous address keeps
+arriving for as long as the old domain still routes to this server; only the most recent
+previous domain is accepted.
+
 Configure SQS redrive to a dead-letter queue for malformed notifications that cannot be
 assigned to a library. Queue infrastructure is not provisioned by this code. SQS visibility
 only covers durable enqueue/acknowledgement (120 seconds); expensive parsing no longer
