@@ -3,7 +3,9 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import {
   ArticleExtractionError,
+  ARTICLE_FETCH_BUDGET_MS,
   articleCrawlerFetchHeadersForUrl,
+  articleFetchAttemptsForUrl,
   articleFetchHeadersForUrl,
   fetchWithCrawlerFallback,
   extractArticleFromHtml,
@@ -528,4 +530,27 @@ test("article fetches do not retry ordinary failures", async () => {
     /HTTP 404/
   );
   assert.equal(attempts, 1);
+});
+
+test("article fetch retries share one time budget", async () => {
+  const timeouts: number[] = [];
+  const started = Date.now();
+  await assert.rejects(
+    fetchWithCrawlerFallback("https://slow.example/", async (request) => {
+      timeouts.push(request.timeoutMs);
+      if (request.name === "browser-headers") {
+        throw new OutboundHttpError("Outbound request failed with HTTP 403", { status: 403 });
+      }
+      // Simulate an attempt that runs until its own timeout.
+      await new Promise((resolve) => setTimeout(resolve, request.timeoutMs));
+      throw new OutboundHttpError("Outbound request timed out");
+    }, articleFetchAttemptsForUrl("https://slow.example/"), 1500),
+    /HTTP 403/
+  );
+
+  // The second attempt receives what is left of the budget and leaves too little for a third.
+  assert.equal(timeouts.length, 2);
+  assert.ok(timeouts[0] <= 1500 && timeouts[1] <= 1500 && timeouts[1] >= 1000, String(timeouts));
+  assert.ok(Date.now() - started < 2000);
+  assert.ok(ARTICLE_FETCH_BUDGET_MS >= 10000);
 });

@@ -236,6 +236,12 @@ export type ArticleFetchAttempt = {
   headers: Record<string, string>;
 };
 
+/** Time one attempt may take: FETCH_TIMEOUT_MS, or less when the shared budget is nearly spent. */
+export type ArticleFetchRequest = ArticleFetchAttempt & { timeoutMs: number };
+
+/** Shared deadline for all attempts of one article fetch, so retries cannot multiply the wait. */
+export const ARTICLE_FETCH_BUDGET_MS = 15000;
+
 export function articleFetchAttemptsForUrl(rawUrl: string): ArticleFetchAttempt[] {
   return [
     { name: "browser-headers", client: "node", headers: articleFetchHeadersForUrl(rawUrl) },
@@ -246,6 +252,9 @@ export function articleFetchAttemptsForUrl(rawUrl: string): ArticleFetchAttempt[
   ];
 }
 
+/** A retry with less time than this left would likely only time out. */
+const MIN_RETRY_TIME_MS = 1000;
+
 /** Statuses Cloudflare-style bot protection uses for challenge pages. */
 const BOT_CHALLENGE_STATUSES = new Set([403, 503]);
 
@@ -255,18 +264,23 @@ function isBotChallenge(error: unknown) {
 
 /**
  * Tries each article fetch attempt in order, moving on only when the site answers with a
- * bot-protection status (or the impersonating client fails to run). Other failures, and a final
- * failure of every attempt, surface the first attempt's error.
+ * bot-protection status (or the impersonating client fails to run). Each attempt gets at most
+ * FETCH_TIMEOUT_MS and all of them share ARTICLE_FETCH_BUDGET_MS. Other failures, a spent budget,
+ * and a final failure of every attempt surface the first attempt's error.
  */
 export async function fetchWithCrawlerFallback<T>(
   url: string,
-  fetchWith: (attempt: ArticleFetchAttempt) => Promise<T>,
-  attempts: ArticleFetchAttempt[] = articleFetchAttemptsForUrl(url)
+  fetchWith: (request: ArticleFetchRequest) => Promise<T>,
+  attempts: ArticleFetchAttempt[] = articleFetchAttemptsForUrl(url),
+  budgetMs = ARTICLE_FETCH_BUDGET_MS
 ): Promise<T> {
+  const deadline = Date.now() + budgetMs;
   let firstError: unknown = null;
   for (const attempt of attempts) {
+    const remainingMs = deadline - Date.now();
+    if (firstError !== null && remainingMs < MIN_RETRY_TIME_MS) break;
     try {
-      return await fetchWith(attempt);
+      return await fetchWith({ ...attempt, timeoutMs: Math.min(FETCH_TIMEOUT_MS, remainingMs) });
     } catch (error) {
       if (firstError === null) {
         firstError = error;
@@ -306,12 +320,12 @@ function pdfFilenameFromUrl(finalUrl: string) {
 }
 
 async function fetchHtml(url: string): Promise<HtmlFetchResult> {
-  const response = await fetchWithCrawlerFallback(url, ({ client, headers }) => fetchTextWithPolicy(url, {
+  const response = await fetchWithCrawlerFallback(url, ({ client, headers, timeoutMs }) => fetchTextWithPolicy(url, {
     acceptedContentTypes: ["text/html", "application/xhtml"],
     client,
     headers,
     maxBytes: maxHtmlBytesForUrl(url),
-    timeoutMs: FETCH_TIMEOUT_MS
+    timeoutMs
   }));
   return {
     html: response.text,
@@ -322,13 +336,13 @@ async function fetchHtml(url: string): Promise<HtmlFetchResult> {
 }
 
 async function fetchHtmlOrPdf(url: string): Promise<{ kind: "html"; fetched: HtmlFetchResult } | LinkedPdfExtraction> {
-  const response = await fetchWithCrawlerFallback(url, ({ client, headers }) => fetchBytesWithPolicy(url, {
+  const response = await fetchWithCrawlerFallback(url, ({ client, headers, timeoutMs }) => fetchBytesWithPolicy(url, {
     acceptedBodyPrefixes: [{ prefix: PDF_SIGNATURE, maxBytes: maxPdfUploadBytes() }],
     acceptedContentTypes: ["text/html", "application/xhtml"],
     client,
     headers,
     maxBytes: maxHtmlBytesForUrl(url),
-    timeoutMs: FETCH_TIMEOUT_MS
+    timeoutMs
   }));
   if (hasPdfSignature(response.bytes)) {
     return {
