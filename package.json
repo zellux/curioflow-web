@@ -13,6 +13,7 @@
     "test:ask": "npm run test:ask:offline",
     "test:ask:offline": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/eval-ask-agent.mts",
     "test:ask:live": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/eval-ask-agent.mts --live",
+    "test:extraction-cases": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/register-test-loader.mjs --experimental-strip-types scripts/check-extraction-cases.mts",
     "test:integration": "npm run db:generate && node scripts/test-mobile-workflows.mjs",
     "test:services": "node scripts/test-services.mjs",
     "test:extension": "node --test extensions/save-to-curioflow/extension.test.mjs",

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "description": "Real article URLs that once failed full-text extraction. Checked live by scripts/check-extraction-cases.mts; run it occasionally (before releases or after fetch/extractor changes), not in CI.",
+  "cases": [
+    {
+      "id": "gizmodo-cloudflare-browser-ua",
+      "url": "https://gizmodo.com/the-world-is-fumbling-a-great-pyramids-worth-of-battery-waste-each-year-2000848069",
+      "reported": "2026-12-02",
+      "failure": "Cloudflare answered Node fetch posing as Chrome with a 403 challenge page.",
+      "fix": "de677a6 fix(ingest): retry article fetches as CurioflowBot after bot challenges",
+      "expect": {
+        "titleIncludes": "Great Pyramid",
+        "textIncludes": ["Kuehr", "Global Batteries Monitor"],
+        "minTextLength": 3000
+      }
+    },
+    {
+      "id": "wechat-article-container",
+      "url": "https://mp.weixin.qq.com/s/RRHg9UCCInSc_zEcIgjNBQ",
+      "reported": "before 2026-11",
+      "failure": "Readability missed the WeChat article container.",
+      "fix": "01b0ef7 fix(ingest): improve WeChat article extraction",
+      "expect": {
+        "minTextLength": 500
+      }
+    }
+  ]
+}
