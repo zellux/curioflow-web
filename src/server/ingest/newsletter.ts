@@ -1,6 +1,7 @@
 import { assertJobLease, type JobLease } from "@/server/job-claim";
 import { prisma } from "@/server/db";
 import { chunkText, sha256 } from "@/server/ingest/articles";
+import { findActiveNewsletterAddresses } from "@/server/newsletter-address";
 import { sanitizeNewsletterContent } from "@/server/newsletter-content";
 import { cacheNewsletterImages } from "@/server/newsletter-images";
 import {
@@ -153,11 +154,8 @@ async function recordTerminalInbound(input: {
 }
 
 export async function ingestNewsletterMessage(message: InboundNewsletterMessage, lease?: JobLease): Promise<NewsletterIngestResult> {
-  const addressValue = message.address.trim().toLowerCase();
-  const address = await prisma.newsletterAddress.findFirst({
-    where: { address: addressValue, status: "active" },
-    include: { library: true }
-  });
+  // Resolve by token so a job queued just before a domain change still finds its inbox.
+  const [address] = await findActiveNewsletterAddresses([message.address]);
   if (!address) return { action: "rejected" };
 
   const normalizedMessageId = normalizeMessageId(message.messageId);

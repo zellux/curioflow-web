@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Address } from "postal-mime";
 import { prisma } from "@/server/db";
 import { ingestNewsletterMessage } from "@/server/ingest/newsletter";
+import { findActiveNewsletterAddresses } from "@/server/newsletter-address";
 import { newsletterInboundConfiguration } from "@/server/newsletter-inbound-config";
 import { readRawNewsletterEmail } from "@/server/newsletter-raw-email";
 import { parseSesNewsletterEvent } from "@/server/newsletter-ses-event";
@@ -13,10 +14,7 @@ export async function enqueueNewsletterEvent(body: string) {
   const event = parseSesNewsletterEvent(body);
   const configuration = newsletterInboundConfiguration();
   if (event.bucket && event.bucket !== configuration.bucket) throw new Error("Unexpected newsletter storage bucket");
-  const addresses = await prisma.newsletterAddress.findMany({
-    where: { address: { in: event.addresses }, status: "active" },
-    select: { id: true, address: true, libraryId: true }
-  });
+  const addresses = await findActiveNewsletterAddresses(event.addresses);
   if (!addresses.length) {
     console.info("Curioflow newsletter skipped notification with no active recipient", {
       providerMessageId: event.providerMessageId, recipientCount: event.addresses.length

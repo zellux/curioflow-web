@@ -855,6 +855,31 @@
   padding: 9px 12px;
 }
 
+/* Shown after the server's newsletter domain changed. */
+.newsletterDomainNotice {
+  display: grid;
+  gap: 4px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  padding: 11px 13px;
+}
+
+.newsletterDomainNotice strong {
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: var(--fs-ui);
+  font-weight: 650;
+}
+
+.newsletterDomainNotice p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .pdfUploadForm {
   gap: 12px;
 }

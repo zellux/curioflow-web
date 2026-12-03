@@ -7,6 +7,7 @@ import { getUiCopy, type SystemLanguage } from "@/app/i18n";
 type InboxState = {
   address: string | null;
   enabled: boolean;
+  previousAddress?: string | null;
 };
 
 export function NewsletterAddressPanel({ locale }: { locale: SystemLanguage }) {
@@ -76,6 +77,12 @@ export function NewsletterAddressPanel({ locale }: { locale: SystemLanguage }) {
           {pending ? copy.creating : copy.create}
         </button>
       )}
+      {state?.address && state.previousAddress ? (
+        <div className="newsletterDomainNotice" role="status">
+          <strong>{copy.domainChangedTitle}</strong>
+          <p>{copy.domainChangedBody(state.previousAddress)}</p>
+        </div>
+      ) : null}
       {error ? <div className="sourceError">{error}</div> : null}
     </div>
   );

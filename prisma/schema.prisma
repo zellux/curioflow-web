@@ -295,6 +295,8 @@ model NewsletterAddress {
   accountId     String         @unique @map("account_id")
   libraryId     String         @unique @map("library_id")
   address       String         @unique
+  // Address before the last change of CURIOFLOW_NEWSLETTER_INBOUND_DOMAIN; still accepted.
+  previousAddress String?      @map("previous_address")
   tokenHash     String         @unique @map("token_hash")
   status        String         @default("active")
   createdAt     DateTime       @default(now()) @map("created_at")

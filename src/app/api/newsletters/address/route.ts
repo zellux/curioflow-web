@@ -14,7 +14,9 @@ export async function GET() {
     const inbox = await getNewsletterAddressForAccount(user.accountId);
     return NextResponse.json({
       enabled: capability.enabled,
-      address: inbox?.status === "active" ? inbox.address : null
+      address: inbox?.status === "active" ? inbox.address : null,
+      // Set after the server's newsletter domain changed, so the UI can ask the user to update senders.
+      previousAddress: inbox?.status === "active" ? inbox.previousAddress : null
     });
   } catch (error) {
     return apiErrorResponse(error, { fallbackMessage: "Unable to load newsletter address" });
@@ -33,7 +35,7 @@ export async function POST() {
       displayName: user.displayName,
       libraryId: library.id
     });
-    return NextResponse.json({ enabled: true, address: inbox.address }, { status: 201 });
+    return NextResponse.json({ enabled: true, address: inbox.address, previousAddress: inbox.previousAddress }, { status: 201 });
   } catch (error) {
     return apiErrorResponse(error, { fallbackMessage: "Unable to create newsletter address" });
   }
