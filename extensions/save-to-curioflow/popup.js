@@ -5,7 +5,7 @@ const states = {
   loading: { heading: "Saving…", message: "Adding this page to your library." },
   saved: { heading: "Saved to Curioflow", message: "Added to your library.", symbol: "✓", primary: "Open article ↗" },
   "already-saved": { heading: "Already saved", message: "This article is already in your library.", symbol: "↺", primary: "Open article ↗" },
-  setup: { heading: "Connect to Curioflow", message: "This extension requires a Curioflow server. Already have one? Enter its HTTPS address.", symbol: "↗", primary: "Set server address" },
+  setup: { heading: "Connect to Curioflow", message: "Set your HTTPS server address to start saving pages.", symbol: "↗", primary: "Set server address" },
   auth: { heading: "Sign in required", symbol: "!", primary: "Sign in to Curioflow ↗", retry: true },
   error: { heading: "Could not save", symbol: "!", retry: true }
 };
@@ -57,7 +57,6 @@ function render(result) {
   $("primary").textContent = state.primary || "";
   $("primary").hidden = !state.primary;
   $("retry").hidden = !state.retry || !Number.isInteger(tabId);
-  $("setup-guide").hidden = result.status !== "setup";
   $("feedback").setAttribute("aria-busy", String(loading));
 
   if (result.status === "setup") {

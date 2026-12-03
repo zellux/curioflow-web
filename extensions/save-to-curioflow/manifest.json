@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Save to Curioflow",
   "version": "1.1.0",
-  "description": "Save the current page to your Curioflow server and open it for reading.",
+  "description": "Save web pages to your Curioflow reading library. Requires a self-hosted Curioflow server.",
   "permissions": ["activeTab", "storage"],
   "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "background.js", "type": "module" },

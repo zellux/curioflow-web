@@ -120,7 +120,6 @@ for (const [status, heading] of [["saved", "Saved to Curioflow"], ["already-save
     assert.equal(document.getElementById("content").dataset.state, status);
     assert.equal(document.getElementById("session-label").textContent, "Signed in");
     assert.equal(document.getElementById("sign-out").hidden, false);
-    assert.equal(document.getElementById("setup-guide").hidden, true);
     assert.equal(document.getElementById("retry").hidden, true);
     assert.equal(document.getElementById("title").children.length, 0);
     document.getElementById("primary").click();
@@ -187,7 +186,7 @@ test("popup checks the session on an unsupported tab and allows retrying a faile
   dom.window.close();
 });
 
-test("popup offers setup and installation help without a usable server address", async () => {
+test("popup directs a saved HTTP server configuration back to settings", async () => {
   const dom = new JSDOM(await readFile(new URL("popup.html", import.meta.url), "utf8"));
   let openedSettings = false;
   const chrome = {
@@ -203,9 +202,6 @@ test("popup offers setup and installation help without a usable server address",
   vm.runInNewContext(source.replace(/^import .*;\n/, ""), { document, chrome, serverAddress });
   await new Promise((resolve) => setImmediate(resolve));
   assert.match(document.getElementById("message").textContent, /Use an HTTPS server address/);
-  const guide = document.getElementById("setup-guide");
-  assert.equal(guide.hidden, false);
-  assert.equal(guide.querySelector("a").href, "https://curioflow.net/#self-host");
   document.getElementById("primary").click();
   assert.equal(openedSettings, true);
   dom.window.close();
