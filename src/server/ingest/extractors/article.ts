@@ -1,10 +1,11 @@
 import { Readability } from "@mozilla/readability";
 import { JSDOM } from "jsdom";
 import { maxPdfUploadBytes } from "../../entitlement-limits.ts";
-import { fetchBytesWithPolicy, fetchTextWithPolicy } from "../../outbound-http.ts";
+import { fetchBytesWithPolicy, fetchTextWithPolicy, OutboundHttpError } from "../../outbound-http.ts";
 import {
   ArticleExtractionError,
   BROWSER_USER_AGENT,
+  CRAWLER_USER_AGENT,
   FETCH_TIMEOUT_MS,
   firstArticleTitle,
   getFirstMeta,
@@ -215,6 +216,39 @@ export function articleFetchHeadersForUrl(rawUrl: string): Record<string, string
   };
 }
 
+/** Headers for the retry after a bot-protection rejection; see CRAWLER_USER_AGENT. */
+export function articleCrawlerFetchHeadersForUrl(rawUrl: string): Record<string, string> {
+  const browserHeaders = articleFetchHeadersForUrl(rawUrl);
+  return {
+    "accept": browserHeaders.accept,
+    "accept-language": browserHeaders["accept-language"],
+    "user-agent": CRAWLER_USER_AGENT
+  };
+}
+
+/** Statuses Cloudflare-style bot protection uses for challenge pages. */
+const BOT_CHALLENGE_STATUSES = new Set([403, 503]);
+
+/**
+ * Fetches with browser navigation headers first, then once more as an openly identified crawler
+ * when the site answers with a bot-protection status.
+ */
+export async function fetchWithCrawlerFallback<T>(
+  url: string,
+  fetchWithHeaders: (headers: Record<string, string>) => Promise<T>
+): Promise<T> {
+  try {
+    return await fetchWithHeaders(articleFetchHeadersForUrl(url));
+  } catch (error) {
+    if (!(error instanceof OutboundHttpError) || !BOT_CHALLENGE_STATUSES.has(error.status ?? 0)) throw error;
+    try {
+      return await fetchWithHeaders(articleCrawlerFetchHeadersForUrl(url));
+    } catch {
+      throw error;
+    }
+  }
+}
+
 export function maxHtmlBytesForUrl(rawUrl: string) {
   return siteExtractorForUrl(rawUrl)?.fetchOptions?.maxHtmlBytes ?? MAX_HTML_BYTES;
 }
@@ -244,12 +278,12 @@ function pdfFilenameFromUrl(finalUrl: string) {
 }
 
 async function fetchHtml(url: string): Promise<HtmlFetchResult> {
-  const response = await fetchTextWithPolicy(url, {
+  const response = await fetchWithCrawlerFallback(url, (headers) => fetchTextWithPolicy(url, {
     acceptedContentTypes: ["text/html", "application/xhtml"],
-    headers: articleFetchHeadersForUrl(url),
+    headers,
     maxBytes: maxHtmlBytesForUrl(url),
     timeoutMs: FETCH_TIMEOUT_MS
-  });
+  }));
   return {
     html: response.text,
     finalUrl: response.finalUrl,
@@ -259,13 +293,13 @@ async function fetchHtml(url: string): Promise<HtmlFetchResult> {
 }
 
 async function fetchHtmlOrPdf(url: string): Promise<{ kind: "html"; fetched: HtmlFetchResult } | LinkedPdfExtraction> {
-  const response = await fetchBytesWithPolicy(url, {
+  const response = await fetchWithCrawlerFallback(url, (headers) => fetchBytesWithPolicy(url, {
     acceptedBodyPrefixes: [{ prefix: PDF_SIGNATURE, maxBytes: maxPdfUploadBytes() }],
     acceptedContentTypes: ["text/html", "application/xhtml"],
-    headers: articleFetchHeadersForUrl(url),
+    headers,
     maxBytes: maxHtmlBytesForUrl(url),
     timeoutMs: FETCH_TIMEOUT_MS
-  });
+  }));
   if (hasPdfSignature(response.bytes)) {
     return {
       kind: "pdf",

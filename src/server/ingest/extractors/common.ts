@@ -23,6 +23,12 @@ export type ArticleOrPdfExtraction =
 export const FETCH_TIMEOUT_MS = 10000;
 export const BROWSER_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+/**
+ * Honest crawler identity. Bot-protection layers such as Cloudflare compare the claimed browser
+ * against the client's TLS fingerprint, so Node's fetch posing as Chrome can get a challenge page
+ * (HTTP 403) where an openly identified crawler is allowed through (seen on gizmodo.com).
+ */
+export const CRAWLER_USER_AGENT = "CurioflowBot/0.1 (+https://curioflow.net)";
 
 export class ArticleExtractionError extends Error {
   readonly articleTitle: string | null;

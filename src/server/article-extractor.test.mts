@@ -3,7 +3,9 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import {
   ArticleExtractionError,
+  articleCrawlerFetchHeadersForUrl,
   articleFetchHeadersForUrl,
+  fetchWithCrawlerFallback,
   extractArticleFromHtml,
   twitterArticleHtml,
   extractTwitterSyndicationArticle,
@@ -11,6 +13,7 @@ import {
   maxHtmlBytesForUrl,
   type HtmlFetchResult
 } from "./ingest/extractors/article.ts";
+import { OutboundHttpError } from "./outbound-http.ts";
 
 const WECHAT_URL = "https://mp.weixin.qq.com/s/RRHg9UCCInSc_zEcIgjNBQ";
 
@@ -469,4 +472,44 @@ test("site extractors only apply their fetch options to their own hosts", () => 
   assert.equal(maxHtmlBytesForUrl("https://www.threads.com/@demo_author/post/ABC123xyz"), maxHtmlBytesForUrl("https://example.com/post"));
   assert.equal(articleFetchHeadersForUrl("https://www.threads.net/@demo_author/post/ABC123xyz")["accept-language"], "en-US,en;q=0.9");
   assert.ok(maxHtmlBytesForUrl(WECHAT_URL) > maxHtmlBytesForUrl("https://example.com/post"));
+});
+
+test("article fetches retry as an identified crawler after a bot challenge", async () => {
+  const url = "https://gizmodo.example/story";
+  const userAgents: string[] = [];
+  const result = await fetchWithCrawlerFallback(url, async (headers) => {
+    userAgents.push(headers["user-agent"]);
+    if (userAgents.length === 1) throw new OutboundHttpError("Outbound request failed with HTTP 403", { status: 403 });
+    return "article";
+  });
+
+  assert.equal(result, "article");
+  assert.match(userAgents[0], /Chrome\//);
+  assert.match(userAgents[1], /^CurioflowBot\//);
+  assert.equal(articleCrawlerFetchHeadersForUrl(url)["sec-fetch-mode"], undefined);
+});
+
+test("article fetches keep the original error when the crawler retry also fails", async () => {
+  const original = new OutboundHttpError("Outbound request failed with HTTP 503", { status: 503 });
+  let attempts = 0;
+  await assert.rejects(
+    fetchWithCrawlerFallback("https://blocked.example/", async () => {
+      attempts += 1;
+      throw attempts === 1 ? original : new OutboundHttpError("Outbound request failed with HTTP 403", { status: 403 });
+    }),
+    (error) => error === original
+  );
+  assert.equal(attempts, 2);
+});
+
+test("article fetches do not retry ordinary failures", async () => {
+  let attempts = 0;
+  await assert.rejects(
+    fetchWithCrawlerFallback("https://missing.example/", async () => {
+      attempts += 1;
+      throw new OutboundHttpError("Outbound request failed with HTTP 404", { status: 404 });
+    }),
+    /HTTP 404/
+  );
+  assert.equal(attempts, 1);
 });

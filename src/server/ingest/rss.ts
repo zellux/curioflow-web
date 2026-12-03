@@ -9,6 +9,7 @@ import { recordBackgroundJobFailure } from "@/server/job-retry";
 import { decodeFeedTextEntities } from "@/server/ingest/feed-text";
 import { normalizeUrl, saveArticleItemToLibrary, sha256 } from "@/server/ingest/articles";
 import { fetchTextWithPolicy } from "@/server/outbound-http";
+import { CRAWLER_USER_AGENT } from "@/server/ingest/extractors/common";
 import { nextSourceFetchAt, sourceFailureNextFetchAt } from "@/server/source-schedule";
 import { startBackgroundExecution } from "@/server/background-execution";
 
@@ -392,7 +393,7 @@ async function fetchUrlText(url: string, options: FeedFetchOptions = {}): Promis
   const validators = options.validators ?? {};
   const headers: Record<string, string> = {
     accept: "application/rss+xml,application/rdf+xml,application/atom+xml,application/xml,text/xml,text/html",
-    "user-agent": "CurioflowBot/0.1 (+https://curioflow.net)",
+    "user-agent": CRAWLER_USER_AGENT,
     ...options.headers
   };
   if (validators.httpEtag) headers["if-none-match"] = validators.httpEtag;
