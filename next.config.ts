@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins,
   devIndicators: false,
   experimental: { proxyClientMaxBodySize: maxPdfUploadBytes() + 1024 * 1024 },
+  // wreq-js loads a platform-specific native binding at runtime; keep it out of the bundle.
+  serverExternalPackages: ["wreq-js"],
   typedRoutes: true,
   async headers() {
     return [

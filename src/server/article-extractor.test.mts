@@ -474,32 +474,48 @@ test("site extractors only apply their fetch options to their own hosts", () => 
   assert.ok(maxHtmlBytesForUrl(WECHAT_URL) > maxHtmlBytesForUrl("https://example.com/post"));
 });
 
-test("article fetches retry as an identified crawler after a bot challenge", async () => {
+test("article fetches escalate to browser impersonation, then an identified crawler, after bot challenges", async () => {
   const url = "https://gizmodo.example/story";
-  const userAgents: string[] = [];
-  const result = await fetchWithCrawlerFallback(url, async (headers) => {
-    userAgents.push(headers["user-agent"]);
-    if (userAgents.length === 1) throw new OutboundHttpError("Outbound request failed with HTTP 403", { status: 403 });
+  const seen: string[] = [];
+  const result = await fetchWithCrawlerFallback(url, async (attempt) => {
+    seen.push(`${attempt.name}:${attempt.client}:${attempt.headers["user-agent"] ?? "-"}`);
+    if (attempt.name !== "crawler") throw new OutboundHttpError("Outbound request failed with HTTP 403", { status: 403 });
     return "article";
   });
 
   assert.equal(result, "article");
-  assert.match(userAgents[0], /Chrome\//);
-  assert.match(userAgents[1], /^CurioflowBot\//);
+  assert.equal(seen.length, 3);
+  assert.match(seen[0], /^browser-headers:node:Mozilla\/5\.0 .*Chrome\//);
+  // The impersonating client supplies Chrome's own user agent to match its TLS fingerprint.
+  assert.equal(seen[1], "browser-impersonation:browser-impersonation:-");
+  assert.match(seen[2], /^crawler:node:CurioflowBot\//);
   assert.equal(articleCrawlerFetchHeadersForUrl(url)["sec-fetch-mode"], undefined);
 });
 
-test("article fetches keep the original error when the crawler retry also fails", async () => {
+test("article fetches stop at the first attempt that succeeds", async () => {
+  const seen: string[] = [];
+  const result = await fetchWithCrawlerFallback("https://cloudflare.example/", async (attempt) => {
+    seen.push(attempt.name);
+    if (attempt.name === "browser-headers") throw new OutboundHttpError("Outbound request failed with HTTP 403", { status: 403 });
+    return attempt.name;
+  });
+  assert.equal(result, "browser-impersonation");
+  assert.deepEqual(seen, ["browser-headers", "browser-impersonation"]);
+});
+
+test("article fetches keep the original error when every retry fails", async () => {
   const original = new OutboundHttpError("Outbound request failed with HTTP 503", { status: 503 });
   let attempts = 0;
   await assert.rejects(
-    fetchWithCrawlerFallback("https://blocked.example/", async () => {
+    fetchWithCrawlerFallback("https://blocked.example/", async (attempt) => {
       attempts += 1;
-      throw attempts === 1 ? original : new OutboundHttpError("Outbound request failed with HTTP 403", { status: 403 });
+      if (attempt.name === "browser-headers") throw original;
+      if (attempt.name === "browser-impersonation") throw new OutboundHttpError("Browser-impersonating HTTP client is unavailable");
+      throw new OutboundHttpError("Outbound request failed with HTTP 403", { status: 403 });
     }),
     (error) => error === original
   );
-  assert.equal(attempts, 2);
+  assert.equal(attempts, 3);
 });
 
 test("article fetches do not retry ordinary failures", async () => {

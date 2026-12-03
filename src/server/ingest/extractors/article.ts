@@ -1,7 +1,7 @@
 import { Readability } from "@mozilla/readability";
 import { JSDOM } from "jsdom";
 import { maxPdfUploadBytes } from "../../entitlement-limits.ts";
-import { fetchBytesWithPolicy, fetchTextWithPolicy, OutboundHttpError } from "../../outbound-http.ts";
+import { fetchBytesWithPolicy, fetchTextWithPolicy, OutboundHttpError, type OutboundHttpClient } from "../../outbound-http.ts";
 import {
   ArticleExtractionError,
   BROWSER_USER_AGENT,
@@ -216,37 +216,65 @@ export function articleFetchHeadersForUrl(rawUrl: string): Record<string, string
   };
 }
 
-/** Headers for the retry after a bot-protection rejection; see CRAWLER_USER_AGENT. */
-export function articleCrawlerFetchHeadersForUrl(rawUrl: string): Record<string, string> {
+/** Content headers for the browser-impersonating client, which supplies Chrome's own UA and fetch metadata. */
+export function articleImpersonationFetchHeadersForUrl(rawUrl: string): Record<string, string> {
   const browserHeaders = articleFetchHeadersForUrl(rawUrl);
   return {
     "accept": browserHeaders.accept,
-    "accept-language": browserHeaders["accept-language"],
-    "user-agent": CRAWLER_USER_AGENT
+    "accept-language": browserHeaders["accept-language"]
   };
+}
+
+/** Headers for the last retry as an openly identified crawler; see CRAWLER_USER_AGENT. */
+export function articleCrawlerFetchHeadersForUrl(rawUrl: string): Record<string, string> {
+  return { ...articleImpersonationFetchHeadersForUrl(rawUrl), "user-agent": CRAWLER_USER_AGENT };
+}
+
+export type ArticleFetchAttempt = {
+  name: "browser-headers" | "browser-impersonation" | "crawler";
+  client: OutboundHttpClient;
+  headers: Record<string, string>;
+};
+
+export function articleFetchAttemptsForUrl(rawUrl: string): ArticleFetchAttempt[] {
+  return [
+    { name: "browser-headers", client: "node", headers: articleFetchHeadersForUrl(rawUrl) },
+    // Real Chrome TLS/HTTP2 fingerprint for bot protection that rejects Node's (Cloudflare and similar).
+    { name: "browser-impersonation", client: "browser-impersonation", headers: articleImpersonationFetchHeadersForUrl(rawUrl) },
+    // Some sites block anything that looks like an unknown browser but allow identified crawlers.
+    { name: "crawler", client: "node", headers: articleCrawlerFetchHeadersForUrl(rawUrl) }
+  ];
 }
 
 /** Statuses Cloudflare-style bot protection uses for challenge pages. */
 const BOT_CHALLENGE_STATUSES = new Set([403, 503]);
 
+function isBotChallenge(error: unknown) {
+  return error instanceof OutboundHttpError && BOT_CHALLENGE_STATUSES.has(error.status ?? 0);
+}
+
 /**
- * Fetches with browser navigation headers first, then once more as an openly identified crawler
- * when the site answers with a bot-protection status.
+ * Tries each article fetch attempt in order, moving on only when the site answers with a
+ * bot-protection status (or the impersonating client fails to run). Other failures, and a final
+ * failure of every attempt, surface the first attempt's error.
  */
 export async function fetchWithCrawlerFallback<T>(
   url: string,
-  fetchWithHeaders: (headers: Record<string, string>) => Promise<T>
+  fetchWith: (attempt: ArticleFetchAttempt) => Promise<T>,
+  attempts: ArticleFetchAttempt[] = articleFetchAttemptsForUrl(url)
 ): Promise<T> {
-  try {
-    return await fetchWithHeaders(articleFetchHeadersForUrl(url));
-  } catch (error) {
-    if (!(error instanceof OutboundHttpError) || !BOT_CHALLENGE_STATUSES.has(error.status ?? 0)) throw error;
+  let firstError: unknown = null;
+  for (const attempt of attempts) {
     try {
-      return await fetchWithHeaders(articleCrawlerFetchHeadersForUrl(url));
-    } catch {
-      throw error;
+      return await fetchWith(attempt);
+    } catch (error) {
+      if (firstError === null) {
+        firstError = error;
+        if (!isBotChallenge(error)) throw error;
+      }
     }
   }
+  throw firstError;
 }
 
 export function maxHtmlBytesForUrl(rawUrl: string) {
@@ -278,8 +306,9 @@ function pdfFilenameFromUrl(finalUrl: string) {
 }
 
 async function fetchHtml(url: string): Promise<HtmlFetchResult> {
-  const response = await fetchWithCrawlerFallback(url, (headers) => fetchTextWithPolicy(url, {
+  const response = await fetchWithCrawlerFallback(url, ({ client, headers }) => fetchTextWithPolicy(url, {
     acceptedContentTypes: ["text/html", "application/xhtml"],
+    client,
     headers,
     maxBytes: maxHtmlBytesForUrl(url),
     timeoutMs: FETCH_TIMEOUT_MS
@@ -293,9 +322,10 @@ async function fetchHtml(url: string): Promise<HtmlFetchResult> {
 }
 
 async function fetchHtmlOrPdf(url: string): Promise<{ kind: "html"; fetched: HtmlFetchResult } | LinkedPdfExtraction> {
-  const response = await fetchWithCrawlerFallback(url, (headers) => fetchBytesWithPolicy(url, {
+  const response = await fetchWithCrawlerFallback(url, ({ client, headers }) => fetchBytesWithPolicy(url, {
     acceptedBodyPrefixes: [{ prefix: PDF_SIGNATURE, maxBytes: maxPdfUploadBytes() }],
     acceptedContentTypes: ["text/html", "application/xhtml"],
+    client,
     headers,
     maxBytes: maxHtmlBytesForUrl(url),
     timeoutMs: FETCH_TIMEOUT_MS

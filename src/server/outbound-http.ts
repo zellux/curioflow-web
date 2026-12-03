@@ -103,20 +103,33 @@ function parseHttpUrl(rawUrl: string) {
   return url;
 }
 
-export async function assertPublicHttpUrl(rawUrl: string) {
+/** Validates a public HTTP(S) URL and returns the vetted addresses its hostname resolved to. */
+async function resolvePublicHttpUrl(rawUrl: string) {
   const url = parseHttpUrl(rawUrl);
   if (url.hostname === "localhost" || url.hostname.endsWith(".localhost")) {
     throw new OutboundHttpError("Outbound URL targets a blocked network address");
   }
 
-  const addresses = net.isIP(url.hostname)
-    ? [{ address: url.hostname }]
+  const addresses = net.isIP(url.hostname.replace(/^\[|\]$/g, ""))
+    ? [{ address: url.hostname.replace(/^\[|\]$/g, "") }]
     : await lookup(url.hostname, { all: true, verbatim: true });
   if (addresses.length === 0 || addresses.some(({ address }) => isBlockedNetworkAddress(address))) {
     throw new OutboundHttpError("Outbound URL targets a blocked network address");
   }
-  return url;
+  return { url, addresses: addresses.map(({ address }) => address) };
 }
+
+export async function assertPublicHttpUrl(rawUrl: string) {
+  return (await resolvePublicHttpUrl(rawUrl)).url;
+}
+
+/**
+ * `node` uses the built-in fetch. `browser-impersonation` sends the request through wreq-js, which
+ * reproduces a real Chrome TLS and HTTP/2 fingerprint; use it for sites whose bot protection
+ * rejects Node's fingerprint. It supplies Chrome's own headers, so pass only content headers
+ * (accept, accept-language) rather than a user agent.
+ */
+export type OutboundHttpClient = "node" | "browser-impersonation";
 
 type OutboundFetchOptions = {
   acceptedBodyPrefixes?: Array<{ prefix: string; maxBytes: number }>;
@@ -124,6 +137,7 @@ type OutboundFetchOptions = {
   acceptedStatuses?: number[];
   allowPrivateNetwork?: boolean;
   body?: BodyInit;
+  client?: OutboundHttpClient;
   headers?: HeadersInit;
   includeResponseBodyInErrors?: boolean;
   maxBytes: number;
@@ -273,28 +287,89 @@ function responseErrorDetail(text: string) {
   return compactText.slice(0, 500);
 }
 
+type WreqModule = typeof import("wreq-js");
+let wreqModule: Promise<WreqModule | null> | null = null;
+
+/** Loads wreq-js lazily; null when its native binding is unavailable on this platform. */
+function loadWreq() {
+  wreqModule ??= import("wreq-js").catch((error: unknown) => {
+    console.warn("Browser-impersonating HTTP client unavailable:", error instanceof Error ? error.message : error);
+    return null;
+  });
+  return wreqModule;
+}
+
+export async function browserImpersonationAvailable() {
+  return (await loadWreq()) !== null;
+}
+
+const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
+
+async function sendOutboundRequest(
+  url: URL,
+  addresses: string[] | null,
+  options: OutboundFetchOptions,
+  remainingMs: number
+): Promise<{ response: Response; close: (() => Promise<void>) | null }> {
+  const init = {
+    redirect: "manual" as const,
+    method: options.method,
+    body: options.body,
+    headers: options.headers,
+    signal: AbortSignal.timeout(remainingMs)
+  };
+  if (options.client !== "browser-impersonation") {
+    return { response: await fetch(url, init), close: null };
+  }
+
+  const wreq = await loadWreq();
+  if (!wreq) throw new OutboundHttpError("Browser-impersonating HTTP client is unavailable");
+  // Pin the hostname to the addresses already vetted above so the native client cannot be
+  // pointed at a different (private) address by a second DNS answer.
+  const hostname = url.hostname.replace(/^\[|\]$/g, "");
+  const transport = await wreq.createTransport({
+    browser: "chrome",
+    ...(addresses && !net.isIP(hostname) ? { resolve: { [hostname]: addresses } } : {})
+  });
+  const close = () => transport.close();
+  try {
+    const native = await wreq.fetch(url.toString(), {
+      ...init,
+      body: init.body as never,
+      headers: init.headers as never,
+      transport
+    });
+    const response = new Response(NULL_BODY_STATUSES.has(native.status) ? null : native.body as ReadableStream<Uint8Array> | null, {
+      status: native.status,
+      headers: new Headers([...native.headers])
+    });
+    return { response, close };
+  } catch (error) {
+    await close().catch(() => undefined);
+    if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) throw error;
+    throw new OutboundHttpError(`Outbound request failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 export async function fetchBytesWithPolicy(rawUrl: string, options: OutboundFetchOptions): Promise<BoundedHttpResponse> {
   const deadline = Date.now() + options.timeoutMs;
   const redirectLimit = options.redirectLimit ?? DEFAULT_REDIRECT_LIMIT;
   let currentUrl = rawUrl;
 
   for (let redirectCount = 0; redirectCount <= redirectLimit; redirectCount += 1) {
-    const safeUrl = options.allowPrivateNetwork
-      ? parseHttpUrl(currentUrl)
-      : await assertPublicHttpUrl(currentUrl);
+    const { url: safeUrl, addresses } = options.allowPrivateNetwork
+      ? { url: parseHttpUrl(currentUrl), addresses: null }
+      : await resolvePublicHttpUrl(currentUrl);
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) throw new OutboundHttpError("Outbound request timed out");
 
     const releaseHostSlot = await acquireHostSlot(safeUrl.hostname.toLowerCase());
     let response: Response | undefined;
+    let closeClient: (() => Promise<void>) | null = null;
     try {
-      response = await fetch(safeUrl, {
-      redirect: "manual",
-      method: options.method,
-      body: options.body,
-      headers: options.headers,
-      signal: AbortSignal.timeout(remainingMs)
-    });
+      const sent = await sendOutboundRequest(safeUrl, addresses, options, remainingMs);
+      response = sent.response;
+      closeClient = sent.close;
     if (response.status >= 300 && response.status < 400) {
       if (options.acceptedStatuses?.includes(response.status)) {
         return {
@@ -357,6 +432,7 @@ export async function fetchBytesWithPolicy(rawUrl: string, options: OutboundFetc
     return { bytes, contentType, finalUrl: response.url || safeUrl.toString(), headers: response.headers, status: response.status };
     } finally {
       if (response?.body && !response.body.locked) void response.body.cancel().catch(() => undefined);
+      if (closeClient) void closeClient().catch(() => undefined);
       releaseHostSlot();
     }
   }

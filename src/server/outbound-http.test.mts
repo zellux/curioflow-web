@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import dns from "node:dns/promises";
 import { syncBuiltinESMExports } from "node:module";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import test from "node:test";
-import { assertPublicHttpUrl, fetchBytesWithPolicy, fetchTextWithPolicy, isBlockedNetworkAddress, llmAllowsPrivateNetwork, withOutboundHostSlot } from "./outbound-http.ts";
+import { assertPublicHttpUrl, browserImpersonationAvailable, fetchBytesWithPolicy, fetchTextWithPolicy, isBlockedNetworkAddress, llmAllowsPrivateNetwork, withOutboundHostSlot } from "./outbound-http.ts";
 
 test("outbound policy blocks private, loopback, metadata, and multicast addresses", async () => {
   for (const address of ["127.0.0.1", "10.0.0.1", "169.254.169.254", "192.168.1.1", "224.0.0.1", "::1", "fd00::1"]) {
@@ -198,4 +200,47 @@ test("outbound policy can include a bounded provider error message", async () =>
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("browser-impersonating client follows redirects through the outbound policy", async (t) => {
+  if (!(await browserImpersonationAvailable())) {
+    t.skip("wreq-js native binding is unavailable on this platform");
+    return;
+  }
+  const seen: Array<{ path: string; userAgent: string }> = [];
+  const server = createServer((request, response) => {
+    seen.push({ path: request.url ?? "", userAgent: request.headers["user-agent"] ?? "" });
+    if (request.url === "/start") {
+      response.writeHead(302, { location: "/article" }).end();
+    } else if (request.url === "/big") {
+      response.writeHead(200, { "content-type": "text/html" }).end("x".repeat(4096));
+    } else {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<html><body>Article body</body></html>");
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const options = {
+    acceptedContentTypes: ["text/html"],
+    allowPrivateNetwork: true,
+    client: "browser-impersonation" as const,
+    maxBytes: 1024,
+    timeoutMs: 5000
+  };
+
+  const response = await fetchTextWithPolicy(`${origin}/start`, options);
+  assert.equal(response.status, 200);
+  assert.equal(response.text, "<html><body>Article body</body></html>");
+  assert.equal(response.finalUrl, `${origin}/article`);
+  assert.deepEqual(seen.map(({ path }) => path), ["/start", "/article"]);
+  assert.match(seen[0].userAgent, /Chrome\//);
+  await assert.rejects(fetchTextWithPolicy(`${origin}/big`, options), /size limit/);
+});
+
+test("browser-impersonating client still refuses private network targets", async () => {
+  await assert.rejects(
+    fetchTextWithPolicy("http://127.0.0.1:9/", { client: "browser-impersonation", maxBytes: 1024, timeoutMs: 1000 }),
+    /blocked network address/
+  );
 });
