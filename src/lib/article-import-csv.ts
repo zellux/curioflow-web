@@ -5,9 +5,12 @@ export const ARTICLE_IMPORT_SOURCES = {
   readwise: "Readwise Reader",
   matter: "Matter",
   instapaper: "Instapaper",
-  pocket: "Pocket"
+  pocket: "Pocket",
+  omnivore: "Omnivore"
 } as const;
 export type ArticleImportSource = keyof typeof ARTICLE_IMPORT_SOURCES;
+// Omnivore exports a ZIP of JSON metadata instead; see lib/omnivore-export.ts.
+export type CsvArticleImportSource = Exclude<ArticleImportSource, "omnivore">;
 
 // RFC 4180 fields, including quoted commas, escaped quotes and multiline titles.
 function readCsvRows(csv: string) {
@@ -58,7 +61,7 @@ function matterArchive(get: (...names: string[]) => string) {
     || isArchive(get("location", "status"));
 }
 
-const REQUIRED_COLUMNS: Record<ArticleImportSource, string[]> = {
+const REQUIRED_COLUMNS: Record<CsvArticleImportSource, string[]> = {
   readwise: ["Title", "URL", "Saved date", "Location", "Reading progress"],
   matter: [],
   instapaper: ["url", "title", "folder", "timestamp"],
@@ -67,7 +70,7 @@ const REQUIRED_COLUMNS: Record<ArticleImportSource, string[]> = {
 const MATTER_URL_COLUMNS = ["original url", "canonical url", "article url", "url", "link"];
 const MATTER_TITLE_COLUMNS = ["title", "article title"];
 
-export function parseArticleImportCsv(csv: string, source: ArticleImportSource): ImportedArticle[] {
+export function parseArticleImportCsv(csv: string, source: CsvArticleImportSource): ImportedArticle[] {
   const rows = readCsvRows(csv);
   const headers = rows.shift()?.map(value => source === "readwise"
     ? value.trim()

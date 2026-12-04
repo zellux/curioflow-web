@@ -1,6 +1,6 @@
 # Import saved articles
 
-Open **Settings → Import → Import articles**, choose your source and select its CSV. Review the article and archive counts, then start the import. Keep the page open while batches are submitted. If a request is interrupted, you can resume. If individual articles fail, retry the file to process them again. Existing URLs are skipped, including archived and deleted articles.
+Open **Settings → Import → Import articles**, choose your source and select its export file. Review the article and archive counts, then start the import. Keep the page open while batches are submitted. If a request is interrupted, you can resume. If individual articles fail, retry the file to process them again. Existing URLs are skipped, including archived and deleted articles.
 
 | Source | File to select | Fields carried over |
 | --- | --- | --- |
@@ -8,8 +8,9 @@ Open **Settings → Import → Import articles**, choose your source and select 
 | Matter | The history CSV from Settings → Account → Export Data | Title and URL, plus saved date and archive status when the CSV contains them |
 | Instapaper | The CSV from Settings → Export | Title, URL, saved date and archive status |
 | Pocket | Each CSV from your unzipped Pocket backup | Title, URL, saved date and archive status |
+| Omnivore | The export ZIP as downloaded, or an extracted `metadata_*.json` | Title, URL, saved date, archive status and reading progress |
 
-Each CSV can contain up to 20,000 articles and be up to 10 MB. The importer supports quoted commas, escaped quotes, multiline fields and UTF-8 BOMs. It accepts HTTP(S) article URLs and fetches content in the background. Tags, folders, highlights, notes and saved copies of article content are outside this import. Matter's separate library ZIP is also outside this import.
+Each CSV can contain up to 20,000 articles and be up to 10 MB. The Omnivore ZIP can be any size: the browser reads only its `metadata_*.json` entries, which may total 50 MB and 20,000 articles. Omnivore newsletters stored under `omnivore.work/no_url` placeholders have no web page to fetch and are skipped. The importer supports quoted commas, escaped quotes, multiline fields and UTF-8 BOMs. It accepts HTTP(S) article URLs and fetches content in the background. Tags, folders, highlights, notes and saved copies of article content are outside this import. Matter's separate library ZIP is also outside this import, as are Omnivore labels, highlights and the `content/` copies in its ZIP.
 
 ## Readwise command line
 
