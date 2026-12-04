@@ -41,7 +41,7 @@ const IMPORT_COPY: Record<SystemLanguage, ArticleImportCopy> = {
     fileLimit: "Up to 10 MB",
     omnivoreFileType: "Export ZIP or metadata JSON",
     omnivoreFileLimit: "ZIP of any size",
-    skipped: count => `${count.toLocaleString()} newsletters without a web link were skipped.`,
+    skipped: count => count === 1 ? "1 newsletter without a web link was skipped." : `${count.toLocaleString()} newsletters without a web link were skipped.`,
     chooseLabel: "Choose file",
     replaceLabel: "Change file",
     duplicates: "Existing URLs are skipped.",
