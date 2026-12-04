@@ -107,11 +107,14 @@ export function FeedItemCard({ copy, entryContext, item, locale }: { copy: UiCop
   const streamDisposition = inSourceStream
     ? itemStreamDisposition(item)
     : entryContext.query.filter === "starred" && item.archivedAt ? "archived" : null;
-  const dispositionClass = streamDisposition === "library"
-    ? " isInLibrary"
-    : streamDisposition === "archived"
-      ? " isArchived"
-      : "";
+  // Starred shows the Archived badge only; muting is reserved for subscription streams.
+  const dispositionClass = !inSourceStream
+    ? ""
+    : streamDisposition === "library"
+      ? " isInLibrary"
+      : streamDisposition === "archived"
+        ? " isArchived"
+        : "";
   const annotationCount = item.annotationCount ?? 0;
   // On a single-source page the heading already names the source.
   const showSourceName = !(entryContext.query.source && (item.source?.type === "rss" || item.source?.type === "newsletter"));
