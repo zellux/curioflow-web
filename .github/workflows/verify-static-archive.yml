@@ -1,0 +1,37 @@
+name: Verify static archive
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'capture-service/**'
+      - 'docs/index.html'
+      - 'docs/article.html'
+      - 'docs/assets/**'
+      - 'src/app/*.css'
+      - 'public/fonts/**'
+      - 'scripts/build-static-archive.mjs'
+      - 'archive-admin/**'
+      - 'extensions/save-to-static-archive/**'
+      - '.github/workflows/verify-static-archive.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: capture-service/package-lock.json
+      - run: npm ci --ignore-scripts --prefix capture-service
+      - run: npm test --prefix capture-service
+      - run: node --test archive-admin/*.test.mjs
+      - run: node scripts/build-static-archive.mjs
+      - run: find extensions/save-to-static-archive docs/assets -type f \( -name '*.js' -o -name '*.mjs' \) -exec node --check {} \;
+      - run: node --test extensions/save-to-static-archive/*.test.mjs

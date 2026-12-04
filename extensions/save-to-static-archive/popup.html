@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Curioflow · 保存到阅读档案</title>
+<style>
+:root{color-scheme:light;--ink:#2c2923;--paper:#fbf8f1;--rule:#d8d0c3;--accent:#8c4131}*{box-sizing:border-box}body{width:350px;max-width:100vw;margin:0;padding:17px;background:var(--paper);color:var(--ink);font:14px/1.55 system-ui,sans-serif}h1{margin:0 0 8px;font:600 23px Georgia,serif}h2{font-size:16px}p{margin:7px 0}label{display:grid;gap:4px;margin:8px 0}button,input{min-height:38px;font:inherit;border:1px solid var(--rule);border-radius:4px;padding:6px 10px}button{background:white;cursor:pointer}button:disabled{opacity:.6}.primary{background:var(--accent);color:white;border-color:var(--accent)}input{width:100%;background:white}details{margin:11px 0}summary{cursor:pointer}pre{max-height:185px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:9px;border:1px solid var(--rule);background:white}#preview-url{overflow-wrap:anywhere}#info{min-height:22px}a{color:var(--accent)}
+</style>
+<h1>存到阅读档案</h1>
+<p>先提取当前页正文，检查预览后再公开发布。</p>
+<details id="settings"><summary>转换服务设置</summary>
+<form id="configure"><label>转换服务地址<input id="endpoint" value="http://127.0.0.1:39291" type="url" required></label><label>配对密钥<input id="pairing" type="password" autocomplete="off" placeholder="已配对时留空" maxlength="256"></label><button type="submit">保存连接设置</button></form>
+</details>
+<button id="capture" type="button">提取并预览当前页</button>
+<section id="preview" hidden><h2 id="preview-title"></h2><p id="preview-url"></p><pre id="preview-body" tabindex="0"></pre><p><strong>确认后，以上正文和链接会公开，并保留在 Git 历史中。</strong></p><button class="primary" id="publish" type="button">确认公开发布</button></section>
+<p id="info" role="status"></p>
+<a id="reader" hidden target="_blank" rel="noopener noreferrer">打开公开阅读页 ↗</a>
+<script type="module" src="popup.mjs"></script>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN" class="font-serif color-bright reader-focus">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f4f0e6">
+<title>Reading · Curioflow</title>
+<link rel="stylesheet" href="./fonts/base-ui.css">
+<link rel="stylesheet" href="./fonts/reading-serif.css">
+<link rel="stylesheet" href="./assets/curioflow.css">
+<link rel="stylesheet" href="./assets/archive.css?v=1">
+<script src="./assets/owner.js?v=6" defer></script>
+<script src="./assets/reader.js?v=7" defer></script>
+</head>
+<body>
+<article class="readerView">
+  <a class="readerBackButton" id="back-link" href="./"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><span>Library</span></a>
+  <div class="readerToolbar">
+    <div class="readerToolbarActions">
+      <a class="saveToggleButton" id="reader-login" hidden>登录后管理</a>
+      <div id="reader-owner" hidden>
+        <button class="saveToggleButton" data-owner-read type="button">标为读过</button>
+        <button class="saveToggleButton ownerDelete" data-owner-delete type="button">删除</button>
+        <span class="ownerStatus" role="status"></span>
+      </div>
+    </div>
+  </div>
+  <p id="status" role="status">Opening article…</p>
+  <div id="reader" hidden>
+    <div class="readerMeta" id="meta"></div>
+    <h1 id="title"></h1>
+    <div class="readerSubhead"><span id="byline"></span><div class="readerSubheadActions"><span class="readerSubheadMeta" id="reading-time"></span></div></div>
+    <section class="readerSummaryCard" id="summary-card" hidden><header><strong>Summary</strong></header><p id="summary"></p></section>
+    <div class="readerBody readerArticle" id="body"></div>
+    <a class="originButton" id="original" target="_blank" rel="noopener noreferrer" hidden>Open original ↗</a>
+    <section class="readerSummaryCard" id="notes-card" hidden><header><strong>Highlights & notes</strong></header><div id="notes"></div></section>
+  </div>
+</article>
+</body>
+</html>
