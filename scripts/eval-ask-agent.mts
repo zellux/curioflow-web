@@ -23,6 +23,18 @@ type EvalCase = {
 type EvalSuite = { version: number; description: string; cases: EvalCase[] };
 
 const argv = process.argv.slice(2);
+if (argv.includes("--help")) {
+  console.log(`Usage: npm run test:ask:offline -- [--list] [--case <id>] [--json] [--verbose]
+       npm run test:ask:live -- [--base-url <url>] [--model <id>] [--case <id>] [--json] [--verbose]
+
+Offline mode replays versioned actions from test/evals/ask-library.json.
+Live mode asks a model to plan against the same synthetic tool results.
+Both modes run without a library database.
+Set ASK_EVAL_BASE_URL and ASK_EVAL_MODEL to override the live defaults,
+and ASK_EVAL_API_KEY if the live endpoint requires authentication.
+Use --list to print case IDs and queries without running an evaluation.`);
+  process.exit(0);
+}
 const live = argv.includes("--live");
 const jsonOutput = argv.includes("--json");
 const verbose = argv.includes("--verbose");
@@ -160,6 +172,11 @@ if (suite.version !== 1) throw new Error(`Unsupported eval suite version ${suite
 if (duplicateIds.length > 0) throw new Error(`Duplicate eval ids: ${duplicateIds.map((test) => test.id).join(", ")}`);
 const selected = suite.cases.filter((test) => !caseFilter || test.id === caseFilter);
 if (selected.length === 0) throw new Error(`No eval case matched ${caseFilter}`);
+if (argv.includes("--list")) {
+  const cases = selected.map(({ id, query }) => ({ id, query }));
+  console.log(jsonOutput ? JSON.stringify(cases, null, 2) : cases.map(({ id, query }) => `${id}\t${query}`).join("\n"));
+  process.exit(0);
+}
 
 const results = [];
 for (const test of selected) {
