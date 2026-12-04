@@ -18,6 +18,13 @@ before(async () => {
 });
 after(async () => { await prisma.$disconnect(); });
 
+test("an account has only one authentication principal", async () => {
+  await assert.rejects(
+    prisma.user.create({ data: { id: "second-service-user", accountId: "service-account", displayName: "Second user" } }),
+    { code: "P2002" }
+  );
+});
+
 test("initial mobile sync delivers every item and catches changes during pagination", async () => {
   await prisma.item.createMany({ data: Array.from({ length: 300 }, (_, i) => ({
     id: `snapshot-${String(i).padStart(3, "0")}`, libraryId: "service-library", type: "article", title: `Article ${i}`
