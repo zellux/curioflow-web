@@ -10,6 +10,7 @@ const allowedDevOrigins = Array.from(new Set(
 const nextConfig: NextConfig = {
   allowedDevOrigins,
   devIndicators: false,
+  agentRules: false,
   experimental: { proxyClientMaxBodySize: maxPdfUploadBytes() + 1024 * 1024 },
   // wreq-js loads a platform-specific native binding at runtime; keep it out of the bundle.
   serverExternalPackages: ["wreq-js"],

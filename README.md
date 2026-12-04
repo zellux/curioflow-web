@@ -131,7 +131,7 @@ npm run build
 gitleaks git . --config .gitleaks.toml
 ```
 
-Ask Library also has deterministic offline and optional live-model evaluation suites documented in [docs/ask-evals.md](docs/ask-evals.md).
+Run `npm run test:ask -- --help` for the Ask Library evaluation CLI or `npm run test:ask -- --list` to list the fixture cases.
 
 The service regression suite runs the real sync, job, search, PDF, and listing
 services against a temporary SQLite database. Only the authenticated request
