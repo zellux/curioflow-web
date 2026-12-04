@@ -402,6 +402,64 @@ test("source stream counts include saved and archived items, exclude deleted ite
   assert.equal(a.streamCount, page.total);
 });
 
+test("newsletter membership survives organization and paginated mobile sync", async () => {
+  const { getLibrarySourcesForLibrary } = await import("../src/server/sources.ts");
+  const libraryId = "service-library";
+  const activeId = "visibility-newsletters-active";
+  const removedId = "visibility-newsletters-unsubscribed";
+  await prisma.source.createMany({ data: [
+    { id: activeId, libraryId, type: "newsletter", name: "Active newsletters" },
+    { id: removedId, libraryId, type: "newsletter", name: "Unsubscribed newsletters", status: "unsubscribed" }
+  ] });
+
+  const prefix = "visibility-letter-";
+  const states = {
+    pending: { sourceId: activeId, savedToLibrary: false },
+    saved: { sourceId: activeId, savedToLibrary: true },
+    archived: { sourceId: activeId, savedToLibrary: true, archivedAt: new Date(), starred: true },
+    legacy: { sourceId: activeId, savedToLibrary: false, archivedAt: new Date() },
+    deleted: { sourceId: activeId, savedToLibrary: true, deletedAt: new Date() },
+    removed: { sourceId: removedId, savedToLibrary: true }
+  };
+  for (const [suffix, { sourceId, ...state }] of Object.entries(states)) {
+    const id = prefix + suffix;
+    await prisma.item.create({ data: {
+      id, libraryId, sourceId, type: "article", title: id, ...state,
+      sourceEntries: { create: { libraryId, sourceId, entryKey: id } }
+    } });
+  }
+
+  const expected = ["archived", "legacy", "pending", "saved"].map(suffix => prefix + suffix);
+  const web = await getInboxItems({ sourceId: activeId });
+  const aggregate = await getInboxItems({ sourceType: "newsletter", query: prefix });
+  assert.deepEqual(web.items.map(item => item.id).sort(), expected);
+  assert.deepEqual(aggregate.items.map(item => item.id).sort(), expected);
+  const sources = await getLibrarySourcesForLibrary(libraryId);
+  const active = sources.find(source => source.id === activeId);
+  assert.equal(active?._count.items, 4);
+  assert.equal(active?.pendingCount, 1);
+  assert.equal(active?.unreadCount, 2);
+  assert.equal(active?.streamCount, (await getInboxItems({ sourceType: "newsletter" })).total);
+  assert.ok(sources.every(source => source.id !== removedId));
+
+  const received = [];
+  const endpoint = "http://localhost/api/mobile/v1/sync?scope=feeds&limit=2";
+  let url: string | null = endpoint;
+  for (let pageNumber = 0; url; pageNumber++) {
+    assert.ok(pageNumber < 100, "feed pagination should terminate");
+    const page = await getMobileSyncPayload(url);
+    received.push(...page.items.filter(item => item.id.startsWith(prefix)));
+    url = page.nextPageCursor
+      ? `${endpoint}&watermark=${page.watermark}&pageCursor=${encodeURIComponent(page.nextPageCursor)}`
+      : null;
+  }
+  assert.deepEqual(received.map(item => item.id).sort(), expected);
+  const archived = received.find(item => item.id === prefix + "archived");
+  assert.ok(archived?.archivedAt);
+  assert.equal(archived.savedToLibrary, true);
+  assert.equal(archived.starred, true);
+});
+
 test("RSS next article crosses pagination boundaries, includes saved entries, and skips archived entries", async () => {
   const { getNextRssItem } = await import("../src/server/reader-next.ts");
   const sourceId = "next-feed";
