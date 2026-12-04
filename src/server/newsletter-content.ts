@@ -24,6 +24,41 @@ function substackImageSource(image: Element) {
   }
 }
 
+const LAYOUT_CELL_CONTENT = "address, blockquote, div, dl, figure, h1, h2, h3, h4, h5, h6, hr, img, ol, p, pre, table, ul";
+
+// Email templates (Mailchimp, most ESPs) position content with nested tables. The reader styles
+// tables as data tables, so a layout table renders as indented, bordered UI-font cells with large
+// gaps. Treat a table as layout when it is marked presentational, has at most one cell per row,
+// or holds block content in a cell; data tables (only inline cell content across columns) remain.
+function isLayoutTable(table: HTMLTableElement) {
+  if (/^(?:presentation|none)$/i.test(table.getAttribute("role") ?? "")) return true;
+  const rows = Array.from(table.rows);
+  if (rows.every(row => row.cells.length <= 1)) return true;
+  return Array.from(table.querySelectorAll("td, th"))
+    .some(cell => cell.closest("table") === table && cell.querySelector(LAYOUT_CELL_CONTENT));
+}
+
+function unwrapLayoutTables(root: Element) {
+  const document = root.ownerDocument;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const table of Array.from(root.querySelectorAll("table"))) {
+      if (!table.isConnected || !isLayoutTable(table)) continue;
+      const fragment = document.createDocumentFragment();
+      for (const row of Array.from(table.rows)) {
+        for (const cell of Array.from(row.cells)) {
+          const block = document.createElement("div");
+          block.append(...Array.from(cell.childNodes));
+          fragment.append(block);
+        }
+      }
+      table.replaceWith(fragment);
+      changed = true;
+    }
+  }
+}
+
 export function sanitizeNewsletterContent(input: { html?: string | null; text?: string | null }): {
   html: string | null;
   text: string;
@@ -48,6 +83,13 @@ export function sanitizeNewsletterContent(input: { html?: string | null; text?: 
     const post = posts.length === 1 ? posts[0] : null;
     const content = post ?? body;
     post?.querySelectorAll(".subscribe-widget").forEach(element => element.remove());
+    // An extracted Substack post is authored markup, so its tables are content, not layout.
+    if (!post) unwrapLayoutTables(content);
+    // Drop comments, including Outlook-only `<!--[if mso]>` markup that would otherwise be stored.
+    const comments = dom.window.document.createTreeWalker(content, dom.window.NodeFilter.SHOW_COMMENT);
+    const commentNodes: Node[] = [];
+    while (comments.nextNode()) commentNodes.push(comments.currentNode);
+    commentNodes.forEach(comment => comment.parentNode?.removeChild(comment));
     for (const image of content.querySelectorAll("img")) {
       const src = post && substackImageSource(image);
       if (src) image.setAttribute("src", src);

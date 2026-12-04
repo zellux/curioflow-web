@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { JSDOM } from "jsdom";
 import { cacheNewsletterImages } from "./newsletter-images.ts";
 import { sanitizeNewsletterContent } from "./newsletter-content.ts";
 
@@ -106,4 +108,17 @@ test("caches public Substack illustrations and excludes template images, tracker
   assert.equal(requested.at(-1), `${media}unavailable.png`);
   assert.equal(requested.filter(url => url === chart).length, 1);
   assert.equal(reused, cached);
+});
+
+test("unwraps email layout tables but keeps data tables", () => {
+  const html = readFileSync(new URL("../../test/fixtures/newsletters/mailchimp-layout.html", import.meta.url), "utf8");
+  const result = sanitizeNewsletterContent({ html });
+  const fragment = JSDOM.fragment(result.html ?? "");
+
+  const tables = fragment.querySelectorAll("table");
+  assert.equal(tables.length, 1);
+  assert.deepEqual(Array.from(tables[0].querySelectorAll("th")).map(cell => cell.textContent), ["Region", "2025", "2026"]);
+  assert.equal(fragment.querySelector("h1")?.textContent, "My work");
+  assert.doesNotMatch(result.html ?? "", /<!--|mso|Preview text for the inbox/);
+  assert.match(result.text, /Example Co’s annual survey/);
 });

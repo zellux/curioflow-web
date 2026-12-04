@@ -15,7 +15,7 @@ import {
 
 export const NEWSLETTER_SOURCE_TYPE = "newsletter";
 export const NEWSLETTER_ITEM_TYPE = "newsletter";
-const NEWSLETTER_PARSER_VERSION = "newsletter-email-v3";
+const NEWSLETTER_PARSER_VERSION = "newsletter-email-v4";
 
 export function buildNewsletterDocumentContent(message: { html?: string | null; text?: string | null }, subject: string) {
   const content = sanitizeNewsletterContent(message);
