@@ -62,7 +62,7 @@
         "id": "document-fixture",
         "contentType": "article",
         "title": "Fixture Article",
-        "html": "<p>Fixture body</p>",
+        "html": "<p>Fixture <span class=\"readerMath\" data-tex=\"x^2\"><span class=\"katex\"><span class=\"katex-mathml\"><math><semantics><msup><mi>x</mi><mn>2</mn></msup></semantics></math></span><span class=\"katex-html\">visual fallback</span></span></span></p>",
         "text": "Fixture body",
         "summary": {
           "language": "en",
