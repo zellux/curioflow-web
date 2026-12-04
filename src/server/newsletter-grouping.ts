@@ -54,13 +54,24 @@ export function normalizeNewsletterListId(value: string | null | undefined) {
   return identifier || null;
 }
 
+// Some senders put an opaque token in the List-ID phrase instead of a name. Mailchimp sends
+// `List-ID: b98e…fmc list <b98e….77913.list-id.mcsv.net>`, which would otherwise become the
+// source name. Treat a phrase that repeats the list id's first label, or carries a long hex
+// run, as machine-generated so naming falls back to the From display name.
+function isGeneratedListDescription(description: string, listId: string | null) {
+  if (/[0-9a-f]{16,}/i.test(description)) return true;
+  const firstLabel = listId?.split(".")[0];
+  return Boolean(firstLabel && firstLabel.length >= 12 && description.toLowerCase().startsWith(firstLabel));
+}
+
 export function newsletterListDescription(value: string | null | undefined) {
   const trimmed = value?.trim();
   if (!trimmed) return null;
   const bracketIndex = trimmed.lastIndexOf("<");
   if (bracketIndex <= 0) return null;
   const description = trimmed.slice(0, bracketIndex).trim().replace(/^(["'])|(["'])$/g, "").trim();
-  return description || null;
+  if (!description || isGeneratedListDescription(description, normalizeNewsletterListId(trimmed))) return null;
+  return description;
 }
 
 export function normalizeNewsletterEmailAddress(value: string | null | undefined) {
@@ -84,7 +95,7 @@ export function newsletterSourceName(input: {
   listIdHeader?: string | null;
 }) {
   return newsletterListDescription(input.listIdHeader)
-    ?? input.fromName?.trim()
+    ?? (input.fromName?.trim() || null)
     ?? newsletterSenderDomain(input.fromAddress)
     ?? "Unknown newsletter";
 }

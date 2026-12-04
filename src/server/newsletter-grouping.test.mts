@@ -34,6 +34,21 @@ test("prefers a list description when naming a source", () => {
   assert.equal(newsletterSourceName({ fromAddress: "news@example.com" }), "example.com");
 });
 
+test("ignores machine-generated list descriptions when naming a source", () => {
+  const mailchimpListId = "b98e2de85f03865f1d38de74fmc list <b98e2de85f03865f1d38de74f.77913.list-id.mcsv.net>";
+  assert.equal(newsletterListDescription(mailchimpListId), null);
+  assert.equal(newsletterSourceName({
+    fromAddress: "list@ben-evans.com",
+    fromName: "Benedict Evans",
+    listIdHeader: mailchimpListId
+  }), "Benedict Evans");
+  assert.equal(newsletterSourceName({
+    fromAddress: "list@ben-evans.com",
+    fromName: "  ",
+    listIdHeader: mailchimpListId
+  }), "ben-evans.com");
+});
+
 test("groups an exact list id with high confidence", () => {
   const decision = decideNewsletterGrouping({
     authenticatedFrom: true,
