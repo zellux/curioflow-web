@@ -18,7 +18,7 @@
     "test:services": "node scripts/test-services.mjs",
     "test:extension": "node --test extensions/save-to-curioflow/extension.test.mjs",
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:generate:prod": "prisma generate --schema prisma/postgres/schema.prisma",
     "db:migrate": "node prisma/apply-migrations.mjs",
