@@ -383,6 +383,7 @@ test("RSS items keep Library membership and stars across archive and restore", a
 
 test("source stream counts include saved and archived items, exclude deleted items, and deduplicate shared entries", async () => {
   const { getLibrarySourcesForLibrary } = await import("../src/server/sources.ts");
+  const previousTotal = (await getInboxItems({ sourceType: "rss" })).total;
   for (const id of ["count-source-a", "count-source-b"]) {
     await prisma.source.create({ data: { id, libraryId: "service-library", type: "rss", name: "Reader&#039;s feed" } });
   }
@@ -399,7 +400,8 @@ test("source stream counts include saved and archived items, exclude deleted ite
   assert.equal(a._count.items, 3);
   assert.equal(a.name, "Reader's feed");
   const page = await getInboxItems({ sourceType: "rss" });
-  assert.equal(a.streamCount, page.total);
+  assert.equal(page.total, previousTotal + 3);
+  assert.equal(a.streamCount, previousTotal + 3);
 });
 
 test("newsletter membership survives organization and paginated mobile sync", async () => {
