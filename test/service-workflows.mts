@@ -662,6 +662,33 @@ test("article tags are isolated, atomic, retryable, and independent of item revi
   assert.equal(await prisma.item.count({ where: { libraryId: { in: [first.id, other.id] } } }), 4);
 });
 
+test("article tags are limited to five per article without blocking removals", async () => {
+  const { mutateArticleTags } = await import("../src/server/article-tags.ts");
+  const account = await prisma.account.create({ data: { name: "Tag limit" } });
+  const library = await prisma.library.create({ data: { accountId: account.id, name: "Tag limit" } });
+  await prisma.item.createMany({ data: ["full", "roomy", "legacy"].map(id => ({ id: `limit-${id}`, libraryId: library.id, title: id, type: "article" })) });
+  const tags = [];
+  for (const name of ["a", "b", "c", "d", "e", "f", "g"]) {
+    tags.push((await mutateArticleTags(library, { action: "create", name }) as { tag: { id: string } }).tag.id);
+  }
+  const countFor = (itemId: string) => prisma.itemTag.count({ where: { itemId } });
+
+  await mutateArticleTags(library, { action: "items", itemIds: ["limit-full"], addTagIds: tags.slice(0, 5) });
+  await assert.rejects(mutateArticleTags(library, { action: "items", itemIds: ["limit-full"], addTagIds: [tags[5]] }), { code: "tag_limit_reached", status: 409 });
+  await assert.rejects(mutateArticleTags(library, { action: "items", itemIds: ["limit-full"], createTagNames: ["brand new"] }), { code: "tag_limit_reached" });
+  assert.equal(await prisma.tag.count({ where: { libraryId: library.id, name: "brand new" } }), 0);
+  await mutateArticleTags(library, { action: "items", itemIds: ["limit-full"], removeTagIds: [tags[0]], addTagIds: [tags[5]] });
+  assert.equal(await countFor("limit-full"), 5);
+
+  await assert.rejects(mutateArticleTags(library, { action: "items", itemIds: ["limit-full", "limit-roomy"], addTagIds: [tags[6]] }), { code: "tag_limit_reached" });
+  assert.equal(await countFor("limit-roomy"), 0);
+
+  await prisma.itemTag.createMany({ data: tags.map(tagId => ({ libraryId: library.id, itemId: "limit-legacy", tagId })) });
+  await assert.rejects(mutateArticleTags(library, { action: "items", itemIds: ["limit-legacy"], removeTagIds: [tags[0]], createTagNames: ["x", "y"] }), { code: "tag_limit_reached" });
+  await mutateArticleTags(library, { action: "items", itemIds: ["limit-legacy"], removeTagIds: [tags[0], tags[1]] });
+  assert.equal(await countFor("limit-legacy"), 5);
+});
+
 test("summary generation suggests up to three library-scoped tags in the same LLM request", async t => {
   const { regenerateArticleSummary } = await import("../src/server/summaries.ts");
   const { readLlmSummaryFromMetadata } = await import("../src/server/summary-metadata.ts");

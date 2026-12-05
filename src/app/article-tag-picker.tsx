@@ -4,9 +4,10 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { articleTagRequest, newTagRequestKey, tagPageHref, tagRequest, type TagLink, type TagSummary } from "@/app/article-tag-client";
+import { ArticleTagRequestError, articleTagRequest, newTagRequestKey, tagPageHref, tagRequest, type TagLink, type TagSummary } from "@/app/article-tag-client";
 import { ArticleTagDialog } from "@/app/article-tag-dialog";
 import { articleTagsCopy } from "@/app/article-tags-copy";
+import { maxTagsPerArticle } from "@/server/article-tag-limit";
 import type { SystemLanguage } from "@/app/i18n";
 
 export function TagIcon() {
@@ -42,10 +43,10 @@ export function ArticleTagButton({ item, locale, className = "articleTagButton",
   </>;
 }
 
-function TagChoice({ tag, checked, mixed, partial, onChange }: {
-  tag: TagLink; checked: boolean; mixed: boolean; partial: string; onChange: (checked: boolean) => void;
+function TagChoice({ tag, checked, disabled, mixed, partial, onChange }: {
+  tag: TagLink; checked: boolean; disabled: boolean; mixed: boolean; partial: string; onChange: (checked: boolean) => void;
 }) {
-  return <label className="articleTagChoice"><input type="checkbox" checked={checked}
+  return <label className={`articleTagChoice${disabled ? " isDisabled" : ""}`}><input type="checkbox" checked={checked} disabled={disabled}
     ref={element => { if (element) element.indeterminate = mixed; }}
     aria-label={mixed ? `${tag.name} · ${partial}` : undefined} onChange={event => onChange(event.target.checked)} />
     <span>{tag.name}</span></label>;
@@ -85,12 +86,30 @@ export function ArticleTagPicker({ items, title, locale, close, onSaved }: {
   const canCreate = Boolean(catalog && trimmed && Array.from(trimmed).length <= 40 && !/\p{Cc}/u.test(query) &&
     !all.some(tag => tag.name.toLocaleLowerCase() === match));
 
+  // Final tag count per article if saved now. Articles already over the limit may keep their count but not grow.
+  const draftIds = new Set(drafts.map(tag => tag.id));
+  const overLimit = items.filter(item => {
+    const own = new Set(item.tags.map(tag => tag.id));
+    let final = own.size;
+    for (const [id, value] of changes) {
+      if (value && (draftIds.has(id) || !own.has(id))) final++;
+      else if (!value && own.has(id)) final--;
+    }
+    return final > maxTagsPerArticle && final > own.size;
+  }).length;
+  const single = items.length === 1 ? items[0] : undefined;
+  const singleCount = single
+    ? single.tags.filter(tag => changes.get(tag.id) !== false).length +
+      [...changes].filter(([id, value]) => value && (draftIds.has(id) || !single.tags.some(tag => tag.id === id))).length
+    : 0;
+  const atLimit = Boolean(single) && singleCount >= maxTagsPerArticle;
+
   function change(id: string, value: boolean) {
     setChanges(current => new Map(current).set(id, value));
   }
 
   function addDraft() {
-    if (!canCreate) return;
+    if (!canCreate || atLimit) return;
     const id = `draft-${newTagRequestKey()}`;
     setDrafts(current => [...current, { id, name: trimmed }]);
     change(id, true);
@@ -98,8 +117,7 @@ export function ArticleTagPicker({ items, title, locale, close, onSaved }: {
   }
 
   async function save() {
-    if (busy || !catalog) return;
-    const draftIds = new Set(drafts.map(tag => tag.id));
+    if (busy || !catalog || overLimit) return;
     const body = {
       itemIds: items.map(item => item.id),
       addTagIds: [...changes].filter(([id, value]) => value && !draftIds.has(id)).map(([id]) => id),
@@ -116,7 +134,9 @@ export function ArticleTagPicker({ items, title, locale, close, onSaved }: {
       await articleTagRequest(path, tagRequest("PATCH", request.current.key, body));
       onSaved();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : copy.error);
+      setError(failure instanceof ArticleTagRequestError && failure.code === "tag_limit_reached"
+        ? copy.limitReached(maxTagsPerArticle)
+        : failure instanceof Error ? failure.message : copy.error);
     } finally {
       setBusy(false);
     }
@@ -131,7 +151,7 @@ export function ArticleTagPicker({ items, title, locale, close, onSaved }: {
           event.preventDefault();
           addDraft();
         }} />
-      {canCreate && <button className="articleTagButton" type="button" onClick={addDraft}>＋ {copy.add} “{trimmed}”</button>}
+      {canCreate && <button className="articleTagButton" type="button" disabled={atLimit} onClick={addDraft}>＋ {copy.add} “{trimmed}”</button>}
       {loadError && <p role="alert">{copy.error} <button type="button" className="articleTagButton" onClick={() => {
         setLoadError(false);
         setRetry(retry + 1);
@@ -140,16 +160,20 @@ export function ArticleTagPicker({ items, title, locale, close, onSaved }: {
       <div className="articleTagChoices">
         {choices.map(tag => {
           const count = counts.get(tag.id) ?? 0;
-          return <TagChoice key={tag.id} tag={tag} checked={changes.get(tag.id) ?? count === items.length}
+          const checked = changes.get(tag.id) ?? count === items.length;
+          return <TagChoice key={tag.id} tag={tag} checked={checked} disabled={atLimit && !checked}
             mixed={!changes.has(tag.id) && count > 0 && count < items.length} partial={copy.partial}
             onChange={checked => change(tag.id, checked)} />;
         })}
         {catalog && choices.length === 0 && <p>{copy.noMatches}</p>}
       </div>
+      {single && <p className={`articleTagLimit${atLimit ? " isFull" : ""}`} aria-live="polite">
+        {atLimit ? copy.limitReached(maxTagsPerArticle) : copy.tagsUsed(singleCount, maxTagsPerArticle)}</p>}
+      {overLimit > 0 && <p className="articleTagError" role="alert">{copy.batchLimit(overLimit, maxTagsPerArticle)}</p>}
       {error && <p className="articleTagError" role="alert">{error}</p>}
       <div className="articleTagDialogActions">
         <button className="articleTagButton" type="button" disabled={busy} onClick={close}>{copy.cancel}</button>
-        <button className="articleTagButton articleTagPrimary" type="submit" disabled={busy || !catalog || !changes.size}>{copy.save}</button>
+        <button className="articleTagButton articleTagPrimary" type="submit" disabled={busy || !catalog || !changes.size || overLimit > 0}>{copy.save}</button>
       </div>
     </form>
   </ArticleTagDialog>;

@@ -8,10 +8,16 @@ export function tagPageHref(id?: string, search?: Record<string, string | undefi
   return params.size ? `${path}?${params}` : path;
 }
 
+export class ArticleTagRequestError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+  }
+}
+
 export async function articleTagRequest<T>(endpoint: string, init?: RequestInit): Promise<T> {
   const response = await fetch(endpoint, { cache: "no-store", ...init });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.message ?? body.error ?? "Unable to save tags.");
+  if (!response.ok) throw new ArticleTagRequestError(body.message ?? body.error ?? "Unable to save tags.", body.code);
   return body;
 }
 

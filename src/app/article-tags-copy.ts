@@ -11,7 +11,10 @@ const english = {
   pick: "Search or create a tag", error: "Could not load or save tags.", retry: "Retry",
   partial: "Some selected articles use this tag", deletion: "The tag will be removed. Its articles will remain in your library.",
   mergingHint: "The articles will be added to the target tag, and this tag will be removed.",
-  articles: (count: number) => `${count} ${count === 1 ? "article" : "articles"}`
+  articles: (count: number) => `${count} ${count === 1 ? "article" : "articles"}`,
+  tagsUsed: (count: number, max: number) => `${count} of ${max} tags`,
+  limitReached: (max: number) => `An article can have up to ${max} tags.`,
+  batchLimit: (count: number, max: number) => `${count} selected ${count === 1 ? "article" : "articles"} would have more than ${max} tags.`
 };
 
 const chinese: typeof english = {
@@ -24,7 +27,10 @@ const chinese: typeof english = {
   multi: "多选", exitMulti: "退出多选", next: "下一页", first: "首页",
   pick: "搜索或新建标签", error: "无法加载或保存标签。", retry: "重试",
   partial: "部分所选文章使用此标签", deletion: "该标签将被移除，文章会保留在资料库中。",
-  mergingHint: "文章会添加到目标标签，当前标签将被移除。", articles: count => `${count} 篇文章`
+  mergingHint: "文章会添加到目标标签，当前标签将被移除。", articles: count => `${count} 篇文章`,
+  tagsUsed: (count, max) => `${count}/${max} 个标签`,
+  limitReached: max => `每篇文章最多 ${max} 个标签。`,
+  batchLimit: (count, max) => `${count} 篇所选文章会超过 ${max} 个标签。`
 };
 
 export function articleTagsCopy(locale: SystemLanguage) {

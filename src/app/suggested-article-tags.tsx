@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { articleTagRequest, newTagRequestKey, tagRequest, type TagLink } from "@/app/article-tag-client";
+import { ArticleTagRequestError, articleTagRequest, newTagRequestKey, tagRequest, type TagLink } from "@/app/article-tag-client";
 import { suggestedTagCopy } from "@/app/suggested-article-tags-copy";
+import { maxTagsPerArticle } from "@/server/article-tag-limit";
 import { foldTagName } from "@/server/tag-name-fold";
 import type { SystemLanguage } from "@/app/i18n";
 
@@ -22,6 +23,7 @@ export function SuggestedArticleTags({ itemId, suggestions, locale }: {
   const latest = result?.baseline === baseline ? result : undefined;
   const tags = latest?.tags ?? suggestions.assigned;
   const unsaved = suggestions.unsaved && !latest?.saved;
+  const full = tags.length >= maxTagsPerArticle;
 
   async function toggle(name: string, selected: TagLink | undefined) {
     if (pending) return;
@@ -38,8 +40,8 @@ export function SuggestedArticleTags({ itemId, suggestions, locale }: {
       if (article) setResult({ baseline, tags: article.tags, saved: article.savedToLibrary });
       retryKey.current = null;
       router.refresh();
-    } catch {
-      setError(copy.failure);
+    } catch (failure) {
+      setError(failure instanceof ArticleTagRequestError && failure.code === "tag_limit_reached" ? copy.full : copy.failure);
     } finally {
       setPending(undefined);
     }
@@ -51,13 +53,15 @@ export function SuggestedArticleTags({ itemId, suggestions, locale }: {
       {suggestions.names.map(name => {
         const selected = tags.find(tag => foldTagName(tag.name) === foldTagName(name));
         return <button key={name} type="button" className="articleTagChip" aria-pressed={Boolean(selected)}
-          aria-busy={pending === name || undefined} aria-label={name} disabled={Boolean(pending)}
-          title={selected ? copy.remove : unsaved ? copy.saveAndAdd : copy.add}
+          aria-busy={pending === name || undefined} aria-label={name} disabled={Boolean(pending) || (full && !selected)}
+          title={selected ? copy.remove : full ? copy.full : unsaved ? copy.saveAndAdd : copy.add}
           onClick={() => void toggle(name, selected)}>
           <span aria-hidden="true">{pending === name ? "…" : selected ? "✓" : "+"}</span> {selected?.name ?? name}
         </button>;
       })}
     </div>
+    {full && suggestions.names.some(name => !tags.some(tag => foldTagName(tag.name) === foldTagName(name))) &&
+      <div className="suggestedArticleTagsNote">{copy.full}</div>}
     {unsaved && <div className="suggestedArticleTagsNote">{copy.saveHint}</div>}
     {error && <div className="articleTagError" role="alert">{error}</div>}
   </div>;

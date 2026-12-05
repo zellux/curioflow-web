@@ -57,3 +57,7 @@ after a successful edit.
 A generated `item.document.summary` can include up to three
 `suggestedTags` strings for the current library. Accepting a suggestion uses
 the existing article-tag mutation endpoint. Older summaries may omit this field.
+
+An article can have at most five tags. An edit that would add tags past that
+limit fails with `409` and code `tag_limit_reached`; removals always succeed.
+Articles already over the limit keep their tags but cannot gain more.

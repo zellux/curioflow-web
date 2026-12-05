@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
+import { maxTagsPerArticle } from "@/server/article-tag-limit";
 import { foldTagName, normalizeArticleTagName } from "@/server/tag-name-fold";
 
 export const articleTagLinks = { select: { tag: { select: { id: true, name: true } } } } satisfies Prisma.Item$itemTagsArgs;
@@ -141,12 +142,31 @@ async function applyTags(tx: Prisma.TransactionClient, library: TagLibrary, muta
   if (pendingSave.length && addIds.size) {
     await tx.item.updateMany({ where: { libraryId, id: { in: pendingSave }, deletedAt: null }, data: { savedToLibrary: true } });
   }
+  const before = await tx.itemTag.groupBy({ by: ["itemId"], where: { libraryId, itemId: { in: itemIds } }, _count: { _all: true } });
+  const countBefore = new Map(before.map(row => [row.itemId, row._count._all]));
   if (removeIds.length) await tx.itemTag.deleteMany({ where: { libraryId, itemId: { in: itemIds }, tagId: { in: removeIds } } });
   const existing = await tx.itemTag.findMany({ where: { libraryId, itemId: { in: itemIds }, tagId: { in: [...addIds] } } });
   const links = new Set(existing.map(link => `${link.itemId}:${link.tagId}`));
   const additions = itemIds.flatMap(itemId => [...addIds].filter(tagId => !links.has(`${itemId}:${tagId}`))
     .map(tagId => ({ libraryId, itemId, tagId })));
-  if (additions.length) await tx.itemTag.createMany({ data: additions });
+  if (additions.length) {
+    // Removals always succeed; additions may not push an article past the limit.
+    // Articles already over it (from before the limit) can only shrink.
+    const remaining = await tx.itemTag.groupBy({ by: ["itemId"], where: { libraryId, itemId: { in: itemIds } }, _count: { _all: true } });
+    const countAfterRemoval = new Map(remaining.map(row => [row.itemId, row._count._all]));
+    const added = new Map<string, number>();
+    for (const { itemId } of additions) added.set(itemId, (added.get(itemId) ?? 0) + 1);
+    const full = [...added].filter(([itemId, count]) => {
+      const final = (countAfterRemoval.get(itemId) ?? 0) + count;
+      return final > maxTagsPerArticle && final > (countBefore.get(itemId) ?? 0);
+    });
+    if (full.length) {
+      throw new ArticleTagError("tag_limit_reached", itemIds.length === 1
+        ? `An article can have up to ${maxTagsPerArticle} tags.`
+        : `${full.length} of the selected articles would have more than ${maxTagsPerArticle} tags.`, 409);
+    }
+    await tx.itemTag.createMany({ data: additions });
+  }
   const result = await tx.item.findMany({
     where: { libraryId, id: { in: itemIds } },
     select: { id: true, savedToLibrary: true, itemTags: articleTagLinks }

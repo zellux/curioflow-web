@@ -38,6 +38,9 @@ a.articleTagChip:hover { text-decoration:underline; }
 .articleTagChoice { display:flex; gap:8px; align-items:center; min-height:44px; padding:8px 0; border-bottom:1px solid var(--line); cursor:pointer; overflow-wrap:anywhere; }
 .articleTagChoice input,.taggedArticle input { accent-color:var(--accent); flex:none; }
 .articleTagField { display:block; }
+.articleTagChoice.isDisabled { color:var(--ink3); cursor:default; }
+.articleTagLimit { margin:10px 0 0; color:var(--ink3); font-size:var(--fs-sm); }
+.articleTagLimit.isFull { color:var(--accent); }
 .articleTagError { color:var(--danger); }
 .articleTagsMore .readerMoreTrigger { width:36px; height:36px; border-color:transparent; background:transparent; color:var(--ink3); }
 .articleTagsMore .readerMoreTrigger:hover,.articleTagsList li:focus-within .articleTagsMore .readerMoreTrigger { border-color:var(--line); background:var(--surface); color:var(--ink); }
@@ -84,5 +87,6 @@ a.articleTagChip:hover { text-decoration:underline; }
   border-color: var(--accent);
   color: var(--accent);
 }
-.suggestedArticleTags .articleTagChip:disabled { cursor: wait; }
+.suggestedArticleTags .articleTagChip:disabled { cursor: default; opacity: .5; }
+.suggestedArticleTags .articleTagChip[aria-busy="true"] { cursor: wait; opacity: 1; }
 .suggestedArticleTagsNote { font-size: var(--fs-xs, 11.5px); }
