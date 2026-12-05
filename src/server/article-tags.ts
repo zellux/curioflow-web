@@ -1,9 +1,13 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { maxTagsPerArticle } from "@/server/article-tag-limit";
+import { enqueueArticleSummaryGeneration } from "@/server/summaries";
 import { foldTagName, normalizeArticleTagName } from "@/server/tag-name-fold";
 
-export const articleTagLinks = { select: { tag: { select: { id: true, name: true } } } } satisfies Prisma.Item$itemTagsArgs;
+export const articleTagLinks = {
+  select: { tag: { select: { id: true, name: true } } },
+  orderBy: [{ tag: { nameKey: "asc" } }, { tagId: "asc" }]
+} satisfies Prisma.Item$itemTagsArgs;
 export type ArticleTag = { id: string; name: string; itemCount: number };
 
 export class ArticleTagError extends Error {
@@ -109,7 +113,12 @@ function conflict(): never {
   throw new ArticleTagError("tag_name_conflict", "A tag with this name already exists.", 409);
 }
 
-async function applyTags(tx: Prisma.TransactionClient, library: TagLibrary, mutation: Extract<Mutation, { action: "items" }>) {
+async function applyTags(
+  tx: Prisma.TransactionClient,
+  library: TagLibrary,
+  mutation: Extract<Mutation, { action: "items" }>,
+  savedItemIds: string[]
+) {
   const itemIds = tagIds(mutation.itemIds);
   const addIds = new Set(tagIds(mutation.addTagIds));
   const removeIds = tagIds(mutation.removeTagIds);
@@ -141,6 +150,7 @@ async function applyTags(tx: Prisma.TransactionClient, library: TagLibrary, muta
   for (const id of removeIds) addIds.delete(id);
   if (pendingSave.length && addIds.size) {
     await tx.item.updateMany({ where: { libraryId, id: { in: pendingSave }, deletedAt: null }, data: { savedToLibrary: true } });
+    savedItemIds.push(...pendingSave);
   }
   const before = await tx.itemTag.groupBy({ by: ["itemId"], where: { libraryId, itemId: { in: itemIds } }, _count: { _all: true } });
   const countBefore = new Map(before.map(row => [row.itemId, row._count._all]));
@@ -174,9 +184,9 @@ async function applyTags(tx: Prisma.TransactionClient, library: TagLibrary, muta
   return { items: result.map(({ itemTags, ...item }) => ({ ...item, tags: itemTags.map(link => link.tag) })) };
 }
 
-async function mutate(tx: Prisma.TransactionClient, library: TagLibrary, mutation: Mutation) {
+async function mutate(tx: Prisma.TransactionClient, library: TagLibrary, mutation: Mutation, savedItemIds: string[]) {
   const libraryId = library.id;
-  if (mutation.action === "items") return applyTags(tx, library, mutation);
+  if (mutation.action === "items") return applyTags(tx, library, mutation, savedItemIds);
   if (mutation.action === "create" || mutation.action === "rename") {
     const name = tagName(mutation.name);
     const existing = await tx.tag.findUnique({ where: { libraryId_nameKey: { libraryId, nameKey: name.nameKey } } });
@@ -205,7 +215,8 @@ async function mutate(tx: Prisma.TransactionClient, library: TagLibrary, mutatio
 export async function mutateArticleTags(library: TagLibrary, mutation: Mutation, requestId?: string) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await prisma.$transaction(async tx => {
+      const savedItemIds: string[] = [];
+      const output = await prisma.$transaction(async tx => {
         // Acquire the library write lock before reading tags on PostgreSQL and SQLite.
         await tx.$executeRaw`UPDATE libraries SET name = name WHERE id = ${library.id}`;
         const receipt = requestId
@@ -223,12 +234,16 @@ export async function mutateArticleTags(library: TagLibrary, mutation: Mutation,
             return response.result as Awaited<ReturnType<typeof mutate>>;
           }
         }
-        const result = await mutate(tx, library, mutation);
+        const result = await mutate(tx, library, mutation, savedItemIds);
         if (receipt) {
           await tx.mobileMutationReceipt.create({ data: { ...receipt, responseJson: JSON.stringify({ mutation: JSON.stringify(mutation), result }) } });
         }
         return result;
       }, { timeout: 15000 });
+      for (const itemId of savedItemIds) {
+        await enqueueArticleSummaryGeneration({ libraryId: library.id, itemId }).catch(() => {});
+      }
+      return output;
     } catch (error) {
       if (attempt >= 2 || !(error instanceof Prisma.PrismaClientKnownRequestError) ||
           !["P2034", "P1008"].includes(error.code)) throw error;

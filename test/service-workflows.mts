@@ -731,3 +731,33 @@ test("summary generation suggests up to five library-scoped tags in the same LLM
   assert.equal(await prisma.itemTag.count({ where: { itemId: item.id } }), 0);
   assert.equal(await prisma.tag.count({ where: { libraryId: library.id } }), 1);
 });
+
+test("article tags return sorted links and enqueue summaries once when saving an unsaved article", async () => {
+  const { mutateArticleTags, getTaggedArticles } = await import("../src/server/article-tags.ts");
+  const account = await prisma.account.create({ data: { name: "Sorted tag save" } });
+  const library = await prisma.library.create({ data: { accountId: account.id, name: "Sorted tag save" } });
+  await prisma.llmSetting.create({ data: {
+    accountId: account.id, provider: "local", model: "summary-light", askModel: "ask-large",
+    baseUrl: "http://127.0.0.1:11119/v1", enabled: true, summaryLanguage: "en"
+  } });
+  const content = await prisma.contentObject.create({ data: { canonicalKey: "sorted-tag-save", type: "article", status: "ready" } });
+  const document = await prisma.document.create({ data: {
+    contentObjectId: content.id, contentType: "article", text: "Feed article body waiting to be saved.",
+    contentHash: "sorted-tag-save", parserVersion: "test"
+  } });
+  const item = await prisma.item.create({ data: {
+    libraryId: library.id, documentId: document.id, contentObjectId: content.id,
+    type: "article", title: "Unsaved feed post", savedToLibrary: false
+  } });
+
+  const mutation = { action: "items", itemIds: [item.id], createTagNames: ["Zebra", "Alpha", "Design"], saveToLibrary: true } as const;
+  const firstResult = await mutateArticleTags(library, mutation, "save-sorted-tags") as { items: { tags: { id: string; name: string }[]; savedToLibrary: boolean }[] };
+  assert.equal(firstResult.items[0].savedToLibrary, true);
+  assert.deepEqual(firstResult.items[0].tags.map(tag => tag.name), ["Alpha", "Design", "Zebra"]);
+  const page = await getTaggedArticles(library, firstResult.items[0].tags[0].id, "all");
+  assert.deepEqual(page?.items[0].tags.map(tag => tag.name), ["Alpha", "Design", "Zebra"]);
+  assert.equal(await prisma.job.count({ where: { libraryId: library.id, type: "generate_summary" } }), 1);
+
+  await mutateArticleTags(library, mutation, "save-sorted-tags");
+  assert.equal(await prisma.job.count({ where: { libraryId: library.id, type: "generate_summary" } }), 1);
+});

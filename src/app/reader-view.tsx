@@ -211,6 +211,9 @@ export async function ReaderView({
   const rCopy = pickLocale(locale, READER_VIEW_COPY);
   const backHref = returnTag ? tagPageHref(returnTag) as Route : appRoute(backContext.query);
   const backLabel = returnTag ? articleTagsCopy(locale).tags : backContext.label;
+  const unsaved = !item.savedToLibrary && !item.archivedAt;
+  const visibleTags = unsaved ? [] : item.itemTags.map(link => link.tag);
+  const exitReturnTo = returnTag ? backHref : buildHref(backContext.query);
 
   if (item.type === "pdf") {
     const pdfUrl = `/api/items/${encodeURIComponent(item.id)}/pdf`;
@@ -224,7 +227,7 @@ export async function ReaderView({
         </Link>
         <h1 title={item.title}>{item.title}</h1>
         <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="readerIconButton" />
-        <ArticleTagButton item={{ id: item.id, tags: item.itemTags.map(link => link.tag), unsaved: !item.savedToLibrary && !item.archivedAt }}
+        <ArticleTagButton item={{ id: item.id, tags: visibleTags, unsaved }}
           locale={locale} className="readerIconButton" iconOnly />
         <ReaderMoreMenu className="pdfMore" label={rCopy.moreActions}>
           <a href={pdfUrl} target="_blank" rel="noreferrer" className="readerMoreItem" role="menuitem">
@@ -235,7 +238,7 @@ export async function ReaderView({
           {itemShowsArchiveAction(item) ? (
             <ItemActionForm action={archived ? unarchiveItemAction : archiveItemAction} undoAction={archived ? archiveItemAction : unarchiveItemAction}
               values={{ itemId: item.id }} locale={locale} className="readerMoreItem"
-              nextHref={!archived ? buildHref(backContext.query) : undefined}
+              nextHref={!archived ? exitReturnTo : undefined}
               message={archived ? rCopy.restored : rCopy.archived} label={archiveLabel}>
               {archived ? <UnarchiveIcon size={15} /> : <ArchiveIcon size={15} />}
               <span>{archiveLabel}</span>
@@ -252,7 +255,7 @@ export async function ReaderView({
           {itemShowsRemovalAction(item) ? (
             <>
               <div className="readerMoreDivider" role="separator" />
-              <DeleteItemButton className="readerMoreItem isDanger" itemId={item.id} itemTitle={item.title} locale={locale} returnTo={buildHref(backContext.query)} removeFromLibrary={itemHasActiveSubscription(item)} title={rCopy.deletePdf}>
+              <DeleteItemButton className="readerMoreItem isDanger" itemId={item.id} itemTitle={item.title} locale={locale} returnTo={exitReturnTo} removeFromLibrary={itemHasActiveSubscription(item)} title={rCopy.deletePdf}>
                 <TrashIcon size={15} />
                 <span>{rCopy.deletePdf}</span>
               </DeleteItemButton>
@@ -282,7 +285,7 @@ export async function ReaderView({
   const readerBodyId = `reader-body-${item.id}`;
   const originalLanguage = readingLanguage(item.document?.language, item.document?.text);
   const returnTo = buildHref({ ...backContext.query, item: item.id });
-  const deleteReturnTo = buildHref(backContext.query);
+  const deleteReturnTo = exitReturnTo;
   const readerShowSave = itemShowsSaveAction(item);
   const readerShowArchive = itemShowsArchiveAction(item);
   const readerShowRemoval = itemShowsRemovalAction(item);
@@ -377,8 +380,8 @@ export async function ReaderView({
         <span>·</span>
         <span>{formatDate(item.publishedAt ?? item.createdAt, locale, copy.common.noDate)}</span>
         {readerDisposition ? <ItemStreamStatusBadge disposition={readerDisposition} locale={locale} /> : null}
-        <ArticleTagChips tags={item.itemTags.map(link => link.tag)} />
-        <ArticleTagButton item={{ id: item.id, tags: item.itemTags.map(link => link.tag), unsaved: !item.savedToLibrary && !item.archivedAt }}
+        <ArticleTagChips tags={visibleTags} />
+        <ArticleTagButton item={{ id: item.id, tags: visibleTags, unsaved }}
           locale={locale} className="readerIconButton" iconOnly />
       </div>
 
@@ -449,8 +452,8 @@ export async function ReaderView({
               points={summary.points.map((point) => truncateSentence(point, 150))}
               suggestions={{
                 names: summary.suggestedTags ?? [],
-                assigned: item.itemTags.map(link => link.tag),
-                unsaved: !item.savedToLibrary && !item.archivedAt
+                assigned: visibleTags,
+                unsaved
               }}
             />
           ) : null}
