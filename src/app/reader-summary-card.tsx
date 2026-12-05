@@ -1,3 +1,4 @@
+import { SuggestedArticleTags, type SuggestedArticleTagsData } from "@/app/suggested-article-tags";
 import { SummaryDisclosure } from "@/app/summary-disclosure";
 import { regenerateArticleSummaryAction } from "@/app/actions";
 import { RegenerateSummaryForm } from "@/app/regenerate-summary-form";
@@ -11,7 +12,8 @@ export function ReaderSummaryCard({
   locale,
   returnTo,
   overview,
-  points
+  points,
+  suggestions
 }: {
   copy: UiCopy;
   itemId: string;
@@ -20,6 +22,7 @@ export function ReaderSummaryCard({
   returnTo: string;
   overview: string;
   points: string[];
+  suggestions?: SuggestedArticleTagsData;
 }) {
   const summaryCardId = `reader-summary-${itemId}`;
   const overviewLang = snippetReadingLanguage(language, overview);
@@ -43,6 +46,7 @@ export function ReaderSummaryCard({
       ) : (
         <RegenerateSummaryForm action={regenerateArticleSummaryAction} itemId={itemId} locale={locale} returnTo={returnTo} />
       )}
+      {suggestions?.names.length ? <SuggestedArticleTags key={itemId} itemId={itemId} suggestions={suggestions} locale={locale} /> : null}
     </section>
   );
 }

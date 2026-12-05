@@ -55,3 +55,9 @@ const fullFold: Record<string, string> = {
 export function foldTagName(value: string) {
   return Array.from(value, character => fullFold[character] ?? character.toLowerCase()).join("");
 }
+
+export function normalizeArticleTagName(raw: unknown): string | null {
+  if (typeof raw !== "string" || /\p{Cc}/u.test(raw)) return null;
+  const name = raw.normalize("NFKC").trim().replace(/\s+/gu, " ");
+  return name && Array.from(name).length <= 40 ? name : null;
+}

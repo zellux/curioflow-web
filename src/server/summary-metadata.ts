@@ -1,9 +1,11 @@
+import { readSuggestedTags } from "./summary-response.ts";
 import { isSystemLanguage, type SystemLanguage } from "@/app/i18n";
 
 export type StoredArticleSummary = {
   language: string | null;
   overview: string;
   points: string[];
+  suggestedTags?: string[];
 };
 
 export type SummaryDisplayLanguage = SystemLanguage;
@@ -31,13 +33,14 @@ export function displayLanguageForSummary(summary: StoredArticleSummary | null |
 
 export function readLlmSummaryFromMetadata(
   metadataJson: string | null | undefined,
-  accountId?: string
+  accountId?: string,
+  libraryId?: string
 ): StoredArticleSummary | null {
   if (!metadataJson) return null;
 
   try {
     const metadata = JSON.parse(metadataJson) as {
-      summary?: { overview?: unknown; points?: unknown };
+      summary?: { overview?: unknown; points?: unknown; suggestedTags?: unknown; tagLibraryId?: unknown };
       summaryLanguage?: unknown;
       summaryAccountId?: unknown;
       summarySource?: unknown;
@@ -51,10 +54,13 @@ export function readLlmSummaryFromMetadata(
     if (metadata.summarySource !== "llm" || metadata.summaryStatus !== "succeeded" || !overview) return null;
     if (accountId && metadata.summaryAccountId !== accountId) return null;
 
+    const suggestedTags = libraryId && metadata.summary?.tagLibraryId === libraryId
+      ? readSuggestedTags(metadata.summary.suggestedTags) : [];
     return {
       language: typeof metadata.summaryLanguage === "string" ? metadata.summaryLanguage : null,
       overview,
-      points: points.slice(0, 3)
+      points: points.slice(0, 3),
+      ...(suggestedTags.length ? { suggestedTags } : {})
     };
   } catch {
     return null;

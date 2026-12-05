@@ -1,6 +1,9 @@
+import { foldTagName, normalizeArticleTagName } from "./tag-name-fold.ts";
+
 type GeneratedSummary = {
   overview: string;
   points: string[];
+  suggestedTags?: string[];
 };
 
 function repairInvalidJsonEscapes(text: string) {
@@ -9,15 +12,29 @@ function repairInvalidJsonEscapes(text: string) {
 
 function parseSummaryJson(candidate: string) {
   try {
-    return JSON.parse(candidate) as { overview?: unknown; points?: unknown };
+    return JSON.parse(candidate) as { overview?: unknown; points?: unknown; suggestedTags?: unknown };
   } catch (error) {
     const repaired = repairInvalidJsonEscapes(candidate);
     if (repaired === candidate) throw error;
-    return JSON.parse(repaired) as { overview?: unknown; points?: unknown };
+    return JSON.parse(repaired) as { overview?: unknown; points?: unknown; suggestedTags?: unknown };
   }
 }
 
-export function parseSummaryResponse(text: string): GeneratedSummary {
+export function readSuggestedTags(value: unknown, existingTags: readonly string[] = []): string[] {
+  if (!Array.isArray(value)) return [];
+  const existing = new Map(existingTags.map(name => [foldTagName(name), name]));
+  const names = new Map<string, string>();
+  for (const entry of value) {
+    const name = normalizeArticleTagName(entry);
+    if (!name) continue;
+    const key = foldTagName(name);
+    if (!names.has(key)) names.set(key, existing.get(key) ?? name);
+    if (names.size === 3) break;
+  }
+  return [...names.values()];
+}
+
+export function parseSummaryResponse(text: string, existingTags: readonly string[] = []): GeneratedSummary {
   const candidate = text.match(/\{[\s\S]*\}/)?.[0] ?? text;
   const parsed = parseSummaryJson(candidate);
   const overview = typeof parsed.overview === "string" ? parsed.overview.trim() : "";
@@ -29,8 +46,6 @@ export function parseSummaryResponse(text: string): GeneratedSummary {
     throw new Error("LLM summary response was missing overview or points.");
   }
 
-  return {
-    overview,
-    points: points.slice(0, 3)
-  };
+  const suggestedTags = readSuggestedTags(parsed.suggestedTags, existingTags);
+  return { overview, points: points.slice(0, 3), ...(suggestedTags.length ? { suggestedTags } : {}) };
 }

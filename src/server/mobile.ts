@@ -140,7 +140,15 @@ function safeJsonObject(value: string | null | undefined) {
 
 function mobileDocumentMetadata(value: string | null | undefined, llmEnabled: boolean) {
   const metadata = safeJsonObject(value) as Record<string, unknown>;
-  if (llmEnabled) return metadata;
+  if (llmEnabled) {
+    // The typed summary exposes suggestions only to their originating library.
+    const summary = metadata.summary;
+    if (!summary || typeof summary !== "object" || Array.isArray(summary)) return metadata;
+    const visibleSummary = { ...summary } as Record<string, unknown>;
+    delete visibleSummary.suggestedTags;
+    delete visibleSummary.tagLibraryId;
+    return { ...metadata, summary: visibleSummary };
+  }
 
   const visibleMetadata = { ...metadata };
   for (const key of [
@@ -312,7 +320,7 @@ async function serializeMobileItems(
 
       const documentMetadata = document?.metadataJson;
       const summary = llmEnabled
-        ? readLlmSummaryFromMetadata(documentMetadata, accountId)
+        ? readLlmSummaryFromMetadata(documentMetadata, accountId, item.libraryId)
         : null;
       const metadata = mobileDocumentMetadata(documentMetadata, llmEnabled);
       const primarySource = item.sourceEntries[0]?.source ?? item.source;

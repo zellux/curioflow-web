@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
-import { foldTagName } from "@/server/tag-name-fold";
+import { foldTagName, normalizeArticleTagName } from "@/server/tag-name-fold";
 
 export const articleTagLinks = { select: { tag: { select: { id: true, name: true } } } } satisfies Prisma.Item$itemTagsArgs;
 export type ArticleTag = { id: string; name: string; itemCount: number };
@@ -17,13 +17,8 @@ export class ArticleTagError extends Error {
 }
 
 export function tagName(raw: unknown) {
-  if (typeof raw !== "string" || /\p{Cc}/u.test(raw)) {
-    throw new ArticleTagError("invalid_tag_name", "Enter a tag name of 1–40 characters.");
-  }
-  const name = raw.normalize("NFKC").trim().replace(/\s+/gu, " ");
-  if (!name || Array.from(name).length > 40) {
-    throw new ArticleTagError("invalid_tag_name", "Enter a tag name of 1–40 characters.");
-  }
+  const name = normalizeArticleTagName(raw);
+  if (!name) throw new ArticleTagError("invalid_tag_name", "Enter a tag name of 1–40 characters.");
   return { name, nameKey: foldTagName(name) };
 }
 

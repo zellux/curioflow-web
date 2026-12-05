@@ -44,3 +44,36 @@ a.articleTagChip:hover { text-decoration:underline; }
   .articleTagsIndex { border-right:0; }
   .articleTagsWorkspace:not(.isTagDetail) .articleTagsDetail,.articleTagsWorkspace.isTagDetail .articleTagsIndex { display:none; }
 }
+
+.suggestedArticleTags {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  color: var(--ink2);
+  font-family: var(--ui);
+  font-size: var(--fs-sm, 13.5px);
+}
+.suggestedArticleTagsTitle { font-weight: 600; }
+.suggestedArticleTags .articleTagChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: var(--fs-sm, 13.5px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.suggestedArticleTags .articleTagChip:hover { border-color: var(--accent); }
+.suggestedArticleTags .articleTagChip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.suggestedArticleTags .articleTagChip:disabled { cursor: wait; }
+.suggestedArticleTagsNote { font-size: var(--fs-xs, 11.5px); }

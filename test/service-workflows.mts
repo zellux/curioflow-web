@@ -661,3 +661,46 @@ test("article tags are isolated, atomic, retryable, and independent of item revi
   assert.equal(await prisma.itemTag.count(), 0);
   assert.equal(await prisma.item.count({ where: { libraryId: { in: [first.id, other.id] } } }), 4);
 });
+
+test("summary generation suggests up to three library-scoped tags in the same LLM request", async t => {
+  const { regenerateArticleSummary } = await import("../src/server/summaries.ts");
+  const { readLlmSummaryFromMetadata } = await import("../src/server/summary-metadata.ts");
+  const { mutateArticleTags } = await import("../src/server/article-tags.ts");
+  const account = await prisma.account.create({ data: { name: "Summary tag test" } });
+  const library = await prisma.library.create({ data: { accountId: account.id, name: "Summary tag test" } });
+  const otherLibrary = await prisma.library.create({ data: { accountId: account.id, name: "Other tags" } });
+  await prisma.llmSetting.create({ data: {
+    accountId: account.id, provider: "local", model: "summary-light", askModel: "ask-large",
+    baseUrl: "http://127.0.0.1:11119/v1", enabled: true, summaryLanguage: "en"
+  } });
+  await mutateArticleTags(library, { action: "create", name: "Design" });
+  await mutateArticleTags(otherLibrary, { action: "create", name: "Private other library tag" });
+  const content = await prisma.contentObject.create({ data: { canonicalKey: "summary-tag-fixture", type: "article", status: "ready" } });
+  const document = await prisma.document.create({ data: {
+    contentObjectId: content.id, contentType: "article", text: "Small teams use sketches and tools to improve design.",
+    contentHash: "summary-tag-fixture", parserVersion: "test"
+  } });
+  const item = await prisma.item.create({ data: {
+    libraryId: library.id, documentId: document.id, contentObjectId: content.id, type: "article", title: "Design handbook"
+  } });
+
+  const fetch = t.mock.method(globalThis, "fetch", async (url: URL, options: RequestInit) => {
+    assert.equal(url.href, "http://127.0.0.1:11119/v1/chat/completions");
+    const body = JSON.parse(String(options.body));
+    assert.equal(body.model, "summary-light");
+    assert.match(body.messages[1].content, /Existing library tag names \(JSON\): \["Design"\]/);
+    assert.doesNotMatch(body.messages[1].content, /Private other library tag/);
+    return Response.json({ choices: [{ message: { content: JSON.stringify({
+      overview: "Sketches help teams discuss design.", points: ["Sketch together."],
+      suggestedTags: [" ｄｅｓｉｇｎ ", "DESIGN", "bad\nname", null, "Prototyping", "Tools", "Ignored fourth"]
+    }) } }] });
+  });
+
+  const result = await regenerateArticleSummary({ accountId: account.id, libraryId: library.id, itemId: item.id });
+  assert.equal(fetch.mock.callCount(), 1);
+  const summary = readLlmSummaryFromMetadata(result.document.metadataJson, account.id, library.id);
+  assert.deepEqual(summary?.suggestedTags, ["Design", "Prototyping", "Tools"]);
+  assert.equal(readLlmSummaryFromMetadata(result.document.metadataJson, account.id, otherLibrary.id)?.suggestedTags, undefined);
+  assert.equal(await prisma.itemTag.count({ where: { itemId: item.id } }), 0);
+  assert.equal(await prisma.tag.count({ where: { libraryId: library.id } }), 1);
+});

@@ -268,7 +268,7 @@ export async function ReaderView({
   const preparedArticle = sanitizeArticleHtmlWithToc(item.document?.articleHtml, item.document?.text, item.id);
   const readerHtml = preparedArticle.html;
   const tocItems = preparedArticle.tocItems;
-  const summary = llmEnabled ? readLlmSummaryFromMetadata(item.document?.metadataJson) : null;
+  const summary = llmEnabled ? readLlmSummaryFromMetadata(item.document?.metadataJson, undefined, item.libraryId) : null;
   const extractionNote = getExtractionNote(item.document?.metadataJson);
   const hasFetchError = isArticleFetchError(item);
   const isFetching = isArticleFetching(item);
@@ -447,6 +447,11 @@ export async function ReaderView({
               returnTo={returnTo}
               overview={truncateSentence(summary.overview, 220)}
               points={summary.points.map((point) => truncateSentence(point, 150))}
+              suggestions={summary.suggestedTags && {
+                names: summary.suggestedTags,
+                assigned: item.itemTags.map(link => link.tag),
+                unsaved: !item.savedToLibrary && !item.archivedAt
+              }}
             />
           ) : null}
 
