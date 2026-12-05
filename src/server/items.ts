@@ -1,3 +1,4 @@
+import { articleTagLinks } from "@/server/article-tags";
 import { readingMinutes } from "@/server/reading-time";
 import { prisma } from "@/server/db";
 import { getCurrentLibrary, getCurrentUser } from "@/server/auth";
@@ -120,6 +121,7 @@ export async function getInboxItems(filter: InboxFilter = {}, pagination: InboxP
     contentObject: true,
     source: true,
     sourceEntries: { include: { source: true } },
+    itemTags: articleTagLinks,
     translations: {
       where: { articleHtml: { not: null } },
       select: { language: true, sourceHash: true }
@@ -215,6 +217,7 @@ export async function getItemForReader(itemId?: string) {
     contentObject: true,
     source: true,
     sourceEntries: { include: { source: true } },
+    itemTags: articleTagLinks,
     annotations: {
       where: { userId: user.id },
       orderBy: { createdAt: "desc" as const }

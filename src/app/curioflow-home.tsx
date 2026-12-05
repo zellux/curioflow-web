@@ -64,6 +64,7 @@ export type PageSearchParams = {
   filter?: string;
   item?: string;
   scopeItem?: string;
+  tag?: string;
   llmError?: string;
   page?: string;
   q?: string;
@@ -1020,7 +1021,7 @@ async function WorkspacePageContent({ params, filter, view, copy, llmEnabled }: 
       <ReaderStatusRefresh itemId={item.id} revision={readerRevision(item)} active={item.type !== "pdf" && (item.status === "pending" || (llmEnabled && isSummaryGenerationPending(item.document?.metadataJson)))} />
       <ReaderView backContext={backContext} copy={copy} item={item}
         loadRelatedItems={() => getInboxItems(filter, { page: filter.page, pageSize: 20 })}
-        llmEnabled={llmEnabled} locale={locale} refetched={params.refetched} summaryStatus={params.summary} />
+        llmEnabled={llmEnabled} locale={locale} refetched={params.refetched} summaryStatus={params.summary} returnTag={typeof params.tag === "string" ? params.tag : undefined} />
     </>;
   }
   if (view === "highlights") {

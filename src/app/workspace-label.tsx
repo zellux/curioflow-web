@@ -2,6 +2,7 @@
 
 import { SHOW_DRAFT_READING_TOOLS } from "@/app/workspace-features";
 import { usePathname, useSearchParams } from "next/navigation";
+import { articleTagsCopy } from "@/app/article-tags-copy";
 import { highlightsCopy } from "@/app/highlights-copy";
 import { getUiCopy, type SystemLanguage } from "@/app/i18n";
 import { starredCopy } from "@/app/starred-copy";
@@ -13,7 +14,9 @@ export function WorkspaceLabel({ locale, sources, llmEnabled }: {
   llmEnabled: boolean;
   sources: { id: string; name: string; type: string }[];
 }) {
-  const params = workspaceLocation(usePathname(), useSearchParams().toString());
+  const pathname = usePathname();
+  const params = workspaceLocation(pathname, useSearchParams().toString());
+  if (pathname === "/tags" || pathname.startsWith("/tags/")) return articleTagsCopy(locale).tags;
   const copy = getUiCopy(locale);
   if (params.view === "debug") return "Debug";
   if (params.view === "highlights") return highlightsCopy(locale).label;

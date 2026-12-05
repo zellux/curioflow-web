@@ -12,7 +12,8 @@ export const MOBILE_CAPABILITIES = [
   "newsletter_inbox",
   "original_pdf_file",
   "single_item_sync",
-  "device_login"
+  "device_login",
+  "article_tags"
 ] as const;
 
 export function mobileProtocolMetadata() {

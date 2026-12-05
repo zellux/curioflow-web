@@ -85,12 +85,14 @@ async function exportPayload(accountId: string) {
       libraries: {
         include: {
           sources: true,
+          tags: { select: { id: true, name: true } },
           briefs: true,
           chats: { include: { messages: true } },
           items: {
             where: { deletedAt: null },
             include: {
               source: true,
+              itemTags: { select: { tagId: true } },
               sourceEntries: { include: { source: true } },
               annotations: { where: { user: { accountId } } },
               document: { include: { cachedFile: true } }
@@ -117,6 +119,7 @@ async function exportPayload(accountId: string) {
         name: library.name,
         createdAt: library.createdAt,
         sources: library.sources,
+        tags: library.tags,
         briefs: library.briefs,
         chats: library.chats,
         items: library.items.map((item) => ({
@@ -136,6 +139,7 @@ async function exportPayload(accountId: string) {
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
           source: item.source,
+          tagIds: item.itemTags.map(link => link.tagId),
           sourceOccurrences: item.sourceEntries.map((entry) => ({
             sourceId: entry.sourceId,
             sourceName: entry.source.name,

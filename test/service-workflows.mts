@@ -609,3 +609,55 @@ test("translation endpoint accepts a selected language and retains the bodyless 
   const invalid = await POST(new Request(endpoint, { method: "POST", body: '{"language":"toString"}' }), context);
   assert.equal(invalid.status, 400);
 });
+
+
+test("article tags are isolated, atomic, retryable, and independent of item revisions", async () => {
+  const { listArticleTags, articleTagSnapshot, getTaggedArticles, mutateArticleTags, tagName } = await import("../src/server/article-tags.ts");
+  const makeLibrary = async (name: string) => {
+    const account = await prisma.account.create({ data: { name } });
+    return prisma.library.create({ data: { accountId: account.id, name } });
+  };
+  const first = await makeLibrary("First");
+  const other = await makeLibrary("Other");
+  await prisma.item.createMany({ data: [
+    { id: "active", libraryId: first.id, title: "Active", type: "article" },
+    { id: "archived", libraryId: first.id, title: "Archived", type: "article", archivedAt: new Date(), savedToLibrary: false },
+    { id: "feed", libraryId: first.id, title: "Feed", type: "article", savedToLibrary: false },
+    { id: "foreign", libraryId: other.id, title: "Foreign", type: "article" }
+  ] });
+
+  assert.equal(tagName("  Ｓtraße   Notes  ").nameKey, "strasse notes");
+  const action = { action: "create", name: "Design" } as const;
+  const created = await mutateArticleTags(first, action, "create-design");
+  assert.deepEqual(created, await mutateArticleTags(first, action, "create-design"));
+  await assert.rejects(mutateArticleTags(first, { action: "create", name: "ＤＥＳＩＧＮ" }), { code: "tag_name_conflict" });
+  const raced = await Promise.allSettled([mutateArticleTags(first, { action: "create", name: "sync" }), mutateArticleTags(first, { action: "create", name: "SYNC" })]);
+  assert.equal(raced.filter(result => result.status === "fulfilled").length, 1);
+  const design = (await listArticleTags(first, "design"))[0].id;
+  const source = (await listArticleTags(first, "sync"))[0].id;
+  await assert.rejects(mutateArticleTags(first, { action: "items", itemIds: ["active", "foreign"], addTagIds: [design] }), { status: 404 });
+  assert.equal((await listArticleTags(first, "design"))[0].itemCount, 0);
+  await assert.rejects(prisma.itemTag.create({ data: { libraryId: other.id, itemId: "foreign", tagId: design } }));
+
+  const changelog = await prisma.libraryChange.count();
+  await mutateArticleTags(first, { action: "items", itemIds: ["active", "archived"], addTagIds: [design] });
+  await mutateArticleTags(first, { action: "items", itemIds: ["active"], addTagIds: [source] });
+  assert.equal(await prisma.libraryChange.count(), changelog);
+  assert.equal((await getTaggedArticles(first, design, "all"))?.items.length, 2);
+  assert.deepEqual((await getTaggedArticles(first, design, "archive"))?.items.map(item => item.id), ["archived"]);
+  assert.equal(await getTaggedArticles(other, design, "all"), null);
+
+  await mutateArticleTags(first, { action: "merge", id: source, targetTagId: design }, "merge");
+  assert.equal((await listArticleTags(first))[0].itemCount, 2);
+  assert.equal(await prisma.itemTag.count(), 2);
+  await mutateArticleTags(first, { action: "items", itemIds: ["feed"], createTagNames: ["design"], saveToLibrary: true });
+  assert.equal((await prisma.item.findUnique({ where: { id: "feed" } }))?.savedToLibrary, true);
+  await prisma.item.update({ where: { id: "active" }, data: { deletedAt: new Date() } });
+  const snapshot = await articleTagSnapshot(first);
+  assert.equal(snapshot.tags[0].itemCount, 2);
+  assert.deepEqual(snapshot.tags[0].itemIds, ["archived", "feed"]);
+  assert.equal(snapshot.items.length, 2);
+  await mutateArticleTags(first, { action: "delete", id: design });
+  assert.equal(await prisma.itemTag.count(), 0);
+  assert.equal(await prisma.item.count({ where: { libraryId: { in: [first.id, other.id] } } }), 4);
+});

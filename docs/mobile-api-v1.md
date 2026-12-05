@@ -37,3 +37,19 @@ pages use stable item identity ordering; clients apply their own display orderin
 Changes made during a snapshot are delivered by the following incremental sync.
 Migration 0010 re-emits existing items so clients affected by older truncated
 snapshots recover their missing items through incremental sync.
+
+Servers advertising `article_tags` provide a dedicated, authenticated tag snapshot
+at `GET /api/mobile/v1/tags`. It returns `libraryId`, `tags` (each with `id`,
+`name`, `itemCount`, and `itemIds`), and `items` (lightweight summaries of
+tagged articles, including archived articles). Store the snapshot under the current
+account and library and replace it atomically. A matching `If-None-Match`
+receives `304`. This endpoint has no effect on the article sync cursor.
+
+Mobile tag edits require a connection. Use `POST /api/mobile/v1/tags` with
+`{ name }` to create a tag, `PATCH /api/mobile/v1/tags/{id}` to rename it,
+`DELETE /api/mobile/v1/tags/{id}` to delete it, or
+`POST /api/mobile/v1/tags/{id}/merge` with `{ targetTagId }` to merge it.
+`PATCH /api/mobile/v1/items/{id}/tags` accepts `addTagIds`, `removeTagIds`,
+`createTagNames` and optional `saveToLibrary`. Send the same
+`Idempotency-Key` on retries of the same mutation. Refresh the tag snapshot
+after a successful edit.

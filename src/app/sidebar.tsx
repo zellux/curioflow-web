@@ -9,6 +9,8 @@ import type { Route } from "next";
 import { AddSourceButton } from "@/app/add-source-dialog";
 import { FeedSidebarSection } from "@/app/feed-sidebar-section";
 import { getUiCopy, pickLocale, type SystemLanguage } from "@/app/i18n";
+import { TagIcon } from "@/app/article-tag-picker";
+import { articleTagsCopy } from "@/app/article-tags-copy";
 import { StarIcon } from "@/app/item-icons";
 import { highlightsCopy } from "@/app/highlights-copy";
 import { starredCopy } from "@/app/starred-copy";
@@ -145,7 +147,8 @@ export function Sidebar({
   const highlightsActive = !params.item && view === "highlights";
   const feedsActive = !params.item && !params.source && params.filter === "recent-posts";
   const newslettersActive = !params.item && !params.source && params.filter === "newsletters";
-  const libraryActive = !params.item && !params.source && !params.q && !params.status && !archived && !starred && view === "library" && !feedsActive && !newslettersActive;
+  const tagsActive = pathname === "/tags" || pathname.startsWith("/tags/");
+  const libraryActive = !tagsActive && !params.item && !params.source && !params.q && !params.status && !archived && !starred && view === "library" && !feedsActive && !newslettersActive;
   const diagnosticsLabel = pickLocale(locale, {
     en: "Diagnostics",
     "zh-Hans": "诊断",
@@ -168,6 +171,10 @@ export function Sidebar({
           <Link className={libraryActive ? "active" : ""} href={APP_HOME}>
             <span className="navIcon"><LibraryIcon /></span>
             {copy.nav.library}
+          </Link>
+          <Link className={tagsActive ? "active" : ""} href={"/tags" as Route} aria-current={tagsActive ? "page" : undefined}>
+            <span className="navIcon"><TagIcon /></span>
+            {articleTagsCopy(locale).tags}
           </Link>
           {SHOW_DRAFT_READING_TOOLS && llmEnabled ? (
             <>

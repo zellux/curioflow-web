@@ -1,3 +1,4 @@
+import "./article-tags.css";
 import { ItemNoticeToast } from "@/app/item-notice";
 import { normalizeSystemLanguage } from "@/app/i18n";
 import type { Metadata } from "next";

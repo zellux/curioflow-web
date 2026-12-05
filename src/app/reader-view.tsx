@@ -1,3 +1,7 @@
+import type { Route } from "next";
+import { tagPageHref } from "@/app/article-tag-client";
+import { articleTagsCopy } from "@/app/article-tags-copy";
+import { ArticleTagButton, ArticleTagChips } from "@/app/article-tag-picker";
 import { SHOW_DRAFT_READING_TOOLS } from "@/app/workspace-features";
 import { TRANSLATABLE_ITEM_TYPES, translationSourceHash } from "@/server/translation-content";
 import { ResetReadingButton } from "@/app/reset-reading-button";
@@ -190,7 +194,8 @@ export async function ReaderView({
   llmEnabled,
   locale,
   refetched,
-  summaryStatus
+  summaryStatus,
+  returnTag
 }: {
   backContext: ReaderEntryContext;
   copy: UiCopy;
@@ -200,9 +205,12 @@ export async function ReaderView({
   locale: SystemLanguage;
   refetched?: string;
   summaryStatus?: string;
+  returnTag?: string;
 }) {
   if (!item) return null;
   const rCopy = pickLocale(locale, READER_VIEW_COPY);
+  const backHref = returnTag ? tagPageHref(returnTag) as Route : appRoute(backContext.query);
+  const backLabel = returnTag ? articleTagsCopy(locale).tags : backContext.label;
 
   if (item.type === "pdf") {
     const pdfUrl = `/api/items/${encodeURIComponent(item.id)}/pdf`;
@@ -210,12 +218,14 @@ export async function ReaderView({
     const archiveLabel = archived ? rCopy.restorePdf : rCopy.archivePdf;
     return <article className="pdfReaderView">
       <header className="pdfReaderHeader">
-        <Link className="pdfBack" href={appRoute(backContext.query)} title={backContext.label}>
+        <Link className="pdfBack" href={backHref} title={backLabel}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
-          <span>{backContext.label}</span>
+          <span>{backLabel}</span>
         </Link>
         <h1 title={item.title}>{item.title}</h1>
         <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="readerIconButton" />
+        <ArticleTagButton item={{ id: item.id, tags: item.itemTags.map(link => link.tag), unsaved: !item.savedToLibrary && !item.archivedAt }}
+          locale={locale} className="readerIconButton" iconOnly />
         <ReaderMoreMenu className="pdfMore" label={rCopy.moreActions}>
           <a href={pdfUrl} target="_blank" rel="noreferrer" className="readerMoreItem" role="menuitem">
             <ExternalLinkIcon size={15} />
@@ -295,11 +305,11 @@ export async function ReaderView({
       <ReaderKeyboardNavigation targetId={readerBodyId} />
       <ReaderToolbar
         backButton={
-          <Link href={appRoute(backContext.query)} className="readerBackButton" title={rCopy.backTo(backContext.label)}>
+          <Link href={backHref} className="readerBackButton" title={rCopy.backTo(backLabel)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
               <path d="m14 6-6 6 6 6" />
             </svg>
-            <span>{backContext.label}</span>
+            <span>{backLabel}</span>
           </Link>
         }
         locale={locale}
@@ -367,6 +377,9 @@ export async function ReaderView({
         <span>·</span>
         <span>{formatDate(item.publishedAt ?? item.createdAt, locale, copy.common.noDate)}</span>
         {readerDisposition ? <ItemStreamStatusBadge disposition={readerDisposition} locale={locale} /> : null}
+        <ArticleTagChips tags={item.itemTags.map(link => link.tag)} />
+        <ArticleTagButton item={{ id: item.id, tags: item.itemTags.map(link => link.tag), unsaved: !item.savedToLibrary && !item.archivedAt }}
+          locale={locale} className="readerIconButton" iconOnly />
       </div>
 
       <ReaderTranslationTitle title={item.title} originalLanguage={originalLanguage} />

@@ -1,3 +1,4 @@
+import { ArticleTagButton, ArticleTagChips } from "@/app/article-tag-picker";
 import { ItemActionForm } from "@/app/item-action-form";
 import Link from "next/link";
 import { archiveItemAction, refetchArticleContentAction, unarchiveItemAction } from "@/app/actions";
@@ -78,6 +79,8 @@ function ItemCardActions({ copy, entryContext, item, locale }: { copy: UiCopy; e
           {isArchived ? <UnarchiveIcon size={15} /> : <ArchiveIcon size={15} />}
         </ItemActionForm>
       ) : null}
+      <ArticleTagButton className="feedItemActionButton" iconOnly locale={locale}
+        item={{ id: item.id, tags: item.itemTags.map(link => link.tag), unsaved: !item.savedToLibrary && !item.archivedAt }} />
       <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="feedItemActionButton" />
       {showRemoval ? (
         <ReaderMoreMenu className="feedItemMore" label={copy.common.articleActions}>
@@ -180,6 +183,7 @@ export function FeedItemCard({ copy, entryContext, item, locale }: { copy: UiCop
         <span className="readTime">{formatReadTime(hasFetchError || isFetching ? null : item.readingMinutes, locale)}</span>
       </div>
       <h2>{item.title}</h2>
+      <ArticleTagChips tags={item.itemTags.map(link => link.tag)} links={false} />
       <p>{hasFetchError ? copy.item.articleFetchFailed : summarize(item.document?.text, copy)}</p>
     </>
   );

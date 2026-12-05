@@ -163,6 +163,8 @@ model Library {
   newsletterIdentities   NewsletterIdentity[]
   inboundEmails          InboundEmail[]
 
+  tags                   Tag[]
+
   @@map("libraries")
 }
 
@@ -255,6 +257,9 @@ model Item {
   inboundEmails       InboundEmail[]
   translations        ArticleTranslation[]
 
+  itemTags            ItemTag[]
+
+  @@unique([libraryId, id], map: "items_library_id_id_key")
   @@unique([libraryId, contentObjectId])
   @@index([libraryId, createdAt])
   @@index([libraryId, starred, deletedAt, feedAt(sort: Desc)], map: "items_starred_order_idx")
@@ -265,6 +270,33 @@ model Item {
   @@index([libraryId, savedToLibrary, archivedAt, deletedAt, activityAt(sort: Desc), createdAt(sort: Desc), id], map: "items_activity_order_idx")
   @@index([libraryId, savedToLibrary, archivedAt, deletedAt, feedAt(sort: Desc), createdAt(sort: Desc), id], map: "items_feed_order_idx")
   @@map("items")
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  libraryId String    @map("library_id")
+  name      String
+  nameKey   String    @map("name_key")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  library   Library   @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  itemTags  ItemTag[]
+
+  @@unique([libraryId, nameKey])
+  @@unique([libraryId, id])
+  @@map("tags")
+}
+
+model ItemTag {
+  libraryId String @map("library_id")
+  itemId    String @map("item_id")
+  tagId     String @map("tag_id")
+  item      Item   @relation(fields: [libraryId, itemId], references: [libraryId, id], onDelete: Cascade)
+  tag       Tag    @relation(fields: [libraryId, tagId], references: [libraryId, id], onDelete: Cascade)
+
+  @@id([libraryId, itemId, tagId])
+  @@index([libraryId, tagId, itemId])
+  @@map("item_tags")
 }
 
 model SourceEntry {
