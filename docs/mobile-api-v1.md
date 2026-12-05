@@ -54,7 +54,7 @@ Mobile tag edits require a connection. Use `POST /api/mobile/v1/tags` with
 `Idempotency-Key` on retries of the same mutation. Refresh the tag snapshot
 after a successful edit.
 
-A generated `item.document.summary` can include up to three
+A generated `item.document.summary` can include up to five
 `suggestedTags` strings for the current library. Accepting a suggestion uses
 the existing article-tag mutation endpoint. Older summaries may omit this field.
 

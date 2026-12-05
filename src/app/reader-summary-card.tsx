@@ -46,7 +46,7 @@ export function ReaderSummaryCard({
       ) : (
         <RegenerateSummaryForm action={regenerateArticleSummaryAction} itemId={itemId} locale={locale} returnTo={returnTo} />
       )}
-      {suggestions?.names.length ? <SuggestedArticleTags key={itemId} itemId={itemId} suggestions={suggestions} locale={locale} /> : null}
+      {suggestions && (suggestions.names.length > 0 || suggestions.assigned.length > 0) ? <SuggestedArticleTags key={itemId} itemId={itemId} suggestions={suggestions} locale={locale} /> : null}
     </section>
   );
 }

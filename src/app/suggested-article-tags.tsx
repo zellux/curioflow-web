@@ -16,6 +16,7 @@ export function SuggestedArticleTags({ itemId, suggestions, locale }: {
   const router = useRouter();
   const copy = suggestedTagCopy(locale);
   const [pending, setPending] = useState<string>();
+  const [kept, setKept] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [result, setResult] = useState<{ baseline: string; tags: TagLink[]; saved: boolean }>();
   const retryKey = useRef<{ signature: string; key: string }>(null);
@@ -24,6 +25,14 @@ export function SuggestedArticleTags({ itemId, suggestions, locale }: {
   const tags = latest?.tags ?? suggestions.assigned;
   const unsaved = suggestions.unsaved && !latest?.saved;
   const full = tags.length >= maxTagsPerArticle;
+  // Show AI suggestions first, then the article's other tags so readers see every tag
+  // here. Tags removed in this session stay visible so they can be added back.
+  const chips: string[] = [];
+  const seen = new Set<string>();
+  for (const name of [...suggestions.names, ...tags.map(tag => tag.name), ...kept]) {
+    const key = foldTagName(name);
+    if (!seen.has(key)) { seen.add(key); chips.push(name); }
+  }
 
   async function toggle(name: string, selected: TagLink | undefined) {
     if (pending) return;
@@ -38,6 +47,7 @@ export function SuggestedArticleTags({ itemId, suggestions, locale }: {
       );
       const article = response.items.find(item => item.id === itemId);
       if (article) setResult({ baseline, tags: article.tags, saved: article.savedToLibrary });
+      if (selected) setKept(current => [...current, selected.name]);
       retryKey.current = null;
       router.refresh();
     } catch (failure) {
@@ -50,7 +60,7 @@ export function SuggestedArticleTags({ itemId, suggestions, locale }: {
   return <div className="suggestedArticleTags" role="group" aria-label={copy.title}>
     <div className="suggestedArticleTagsTitle">{copy.title}</div>
     <div className="articleTagChips">
-      {suggestions.names.map(name => {
+      {chips.map(name => {
         const selected = tags.find(tag => foldTagName(tag.name) === foldTagName(name));
         return <button key={name} type="button" className="articleTagChip" aria-pressed={Boolean(selected)}
           aria-busy={pending === name || undefined} aria-label={name} disabled={Boolean(pending) || (full && !selected)}
@@ -60,7 +70,7 @@ export function SuggestedArticleTags({ itemId, suggestions, locale }: {
         </button>;
       })}
     </div>
-    {full && suggestions.names.some(name => !tags.some(tag => foldTagName(tag.name) === foldTagName(name))) &&
+    {full && chips.some(name => !tags.some(tag => foldTagName(tag.name) === foldTagName(name))) &&
       <div className="suggestedArticleTagsNote">{copy.full}</div>}
     {unsaved && <div className="suggestedArticleTagsNote">{copy.saveHint}</div>}
     {error && <div className="articleTagError" role="alert">{error}</div>}

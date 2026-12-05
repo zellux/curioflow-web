@@ -689,7 +689,7 @@ test("article tags are limited to five per article without blocking removals", a
   assert.equal(await countFor("limit-legacy"), 5);
 });
 
-test("summary generation suggests up to three library-scoped tags in the same LLM request", async t => {
+test("summary generation suggests up to five library-scoped tags in the same LLM request", async t => {
   const { regenerateArticleSummary } = await import("../src/server/summaries.ts");
   const { readLlmSummaryFromMetadata } = await import("../src/server/summary-metadata.ts");
   const { mutateArticleTags } = await import("../src/server/article-tags.ts");
@@ -719,14 +719,14 @@ test("summary generation suggests up to three library-scoped tags in the same LL
     assert.doesNotMatch(body.messages[1].content, /Private other library tag/);
     return Response.json({ choices: [{ message: { content: JSON.stringify({
       overview: "Sketches help teams discuss design.", points: ["Sketch together."],
-      suggestedTags: [" ｄｅｓｉｇｎ ", "DESIGN", "bad\nname", null, "Prototyping", "Tools", "Ignored fourth"]
+      suggestedTags: [" ｄｅｓｉｇｎ ", "DESIGN", "bad\nname", null, "Prototyping", "Tools", "Research", "Writing", "Ignored sixth"]
     }) } }] });
   });
 
   const result = await regenerateArticleSummary({ accountId: account.id, libraryId: library.id, itemId: item.id });
   assert.equal(fetch.mock.callCount(), 1);
   const summary = readLlmSummaryFromMetadata(result.document.metadataJson, account.id, library.id);
-  assert.deepEqual(summary?.suggestedTags, ["Design", "Prototyping", "Tools"]);
+  assert.deepEqual(summary?.suggestedTags, ["Design", "Prototyping", "Tools", "Research", "Writing"]);
   assert.equal(readLlmSummaryFromMetadata(result.document.metadataJson, account.id, otherLibrary.id)?.suggestedTags, undefined);
   assert.equal(await prisma.itemTag.count({ where: { itemId: item.id } }), 0);
   assert.equal(await prisma.tag.count({ where: { libraryId: library.id } }), 1);

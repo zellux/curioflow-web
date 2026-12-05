@@ -1,3 +1,4 @@
+import { maxTagsPerArticle } from "./article-tag-limit.ts";
 import { foldTagName, normalizeArticleTagName } from "./tag-name-fold.ts";
 
 type GeneratedSummary = {
@@ -29,7 +30,7 @@ export function readSuggestedTags(value: unknown, existingTags: readonly string[
     if (!name) continue;
     const key = foldTagName(name);
     if (!names.has(key)) names.set(key, existing.get(key) ?? name);
-    if (names.size === 3) break;
+    if (names.size === maxTagsPerArticle) break;
   }
   return [...names.values()];
 }

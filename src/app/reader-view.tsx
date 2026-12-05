@@ -447,8 +447,8 @@ export async function ReaderView({
               returnTo={returnTo}
               overview={truncateSentence(summary.overview, 220)}
               points={summary.points.map((point) => truncateSentence(point, 150))}
-              suggestions={summary.suggestedTags && {
-                names: summary.suggestedTags,
+              suggestions={{
+                names: summary.suggestedTags ?? [],
                 assigned: item.itemTags.map(link => link.tag),
                 unsaved: !item.savedToLibrary && !item.archivedAt
               }}
