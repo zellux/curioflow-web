@@ -16,9 +16,9 @@ export class ArticleTagRequestError extends Error {
 
 export async function articleTagRequest<T>(endpoint: string, init?: RequestInit): Promise<T> {
   const response = await fetch(endpoint, { cache: "no-store", ...init });
-  const body = await response.json();
+  const body = await response.json().catch(() => ({})) as { message?: string; error?: string; code?: string };
   if (!response.ok) throw new ArticleTagRequestError(body.message ?? body.error ?? "Unable to save tags.", body.code);
-  return body;
+  return body as T;
 }
 
 export function tagRequest(method: string, key: string, body?: object) {

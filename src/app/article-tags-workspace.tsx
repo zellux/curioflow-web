@@ -11,6 +11,16 @@ import { articleTagsCopy } from "@/app/article-tags-copy";
 import { ReaderMoreMenu } from "@/app/reader-more-menu";
 import type { SystemLanguage } from "@/app/i18n";
 import type { getTaggedArticles, TagScope } from "@/server/article-tags";
+import { foldTagName } from "@/server/tag-name-fold";
+
+function formatTagArticleDate(value: Date | string, locale: SystemLanguage) {
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC"
+  }).format(new Date(value));
+}
 
 type Page = Awaited<ReturnType<typeof getTaggedArticles>>;
 type Management = { action: "create" } | { action: "rename" | "merge" | "delete"; tag: TagSummary };
@@ -84,7 +94,8 @@ export function ArticleTagsWorkspace({ tags, tagId, page, scope, cursor, initial
   const [selection, setSelection] = useState<Set<string>>();
   const [editBatch, setEditBatch] = useState(false);
   const sorted = [...tags].sort((a,b) => a.name.localeCompare(b.name, locale));
-  const filtered = sorted.filter(tag => tag.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const needle = foldTagName(query.normalize("NFKC").trim().replace(/\s+/gu, " "));
+  const filtered = sorted.filter(tag => foldTagName(tag.name).includes(needle));
   const scopeOptions = [["all", copy.all], ["library", copy.library], ["archive", copy.archive]] as const;
   const tagHref = (id?: string, more?: Record<string, string | undefined>) => tagPageHref(id, { q: query, ...more }) as Route;
 
@@ -108,7 +119,12 @@ export function ArticleTagsWorkspace({ tags, tagId, page, scope, cursor, initial
           </ReaderMoreMenu>
         </li>)}
       </ul>
-      {!filtered.length && <p className="articleTagMuted">{tags.length ? copy.noMatches : copy.empty}</p>}
+      {!filtered.length && <p className="articleTagMuted">
+        {tags.length ? <>
+          {copy.noMatches}{" "}
+          <button type="button" className="articleTagButton" onClick={() => setQuery("")}>{copy.clearSearch}</button>
+        </> : copy.empty}
+      </p>}
     </section>
     <section className="articleTagsDetail" aria-label={copy.tags}>
       {tagId && <Link className="articleTagsBack" href={tagHref()}>‹ {copy.allTags}</Link>}
@@ -134,13 +150,16 @@ export function ArticleTagsWorkspace({ tags, tagId, page, scope, cursor, initial
             setSelection(next);
           }} />}
           <div><h2><Link href={`/item/${encodeURIComponent(item.id)}?tag=${encodeURIComponent(page.tag.id)}` as Route}>{item.title}</Link></h2>
-            <p>{[item.source?.name, new Date(item.publishedAt ?? item.createdAt).toLocaleDateString(locale), item.archivedAt && copy.archive].filter(Boolean).join(" · ")}</p>
+            <p>{[item.source?.name, formatTagArticleDate(item.publishedAt ?? item.createdAt, locale), item.archivedAt && copy.archive].filter(Boolean).join(" · ")}</p>
             {/* The current tag is already the page title; show only the other tags. */}
             <ArticleTagChips tags={item.tags.filter(tag => tag.id !== page.tag.id)} />
           </div>
           <ArticleTagButton item={item} locale={locale} iconOnly />
         </article>)}
-        {!page.items.length && <p className="articleTagMuted">{copy.emptyArticles}</p>}
+        {!page.items.length && <p className="articleTagMuted">
+          {copy.emptyArticles}
+          {scope !== "all" && <>{" "}<Link className="articleTagInlineLink" href={tagHref(tagId)}>{copy.showAll}</Link></>}
+        </p>}
         {(cursor || page.nextCursor) && <div className="articleTagBatch">
           {cursor && <Link href={tagHref(tagId, { scope })}>{copy.first}</Link>}
           {page.nextCursor && <Link href={tagHref(tagId, { scope, cursor: page.nextCursor })}>{copy.next} ›</Link>}

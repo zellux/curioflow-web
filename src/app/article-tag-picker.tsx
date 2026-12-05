@@ -8,6 +8,7 @@ import { ArticleTagRequestError, articleTagRequest, newTagRequestKey, tagPageHre
 import { ArticleTagDialog } from "@/app/article-tag-dialog";
 import { articleTagsCopy } from "@/app/article-tags-copy";
 import { maxTagsPerArticle } from "@/server/article-tag-limit";
+import { foldTagName, normalizeArticleTagName } from "@/server/tag-name-fold";
 import type { SystemLanguage } from "@/app/i18n";
 
 export function TagIcon() {
@@ -79,12 +80,12 @@ export function ArticleTagPicker({ items, title, locale, close, onSaved }: {
     return result;
   }, [items]);
   const trimmed = query.normalize("NFKC").trim().replace(/\s+/gu, " ");
-  const match = trimmed.toLocaleLowerCase();
+  const normalizedDraft = normalizeArticleTagName(query);
+  const match = foldTagName(trimmed);
   const all = [...(catalog ?? []), ...drafts];
-  const choices = all.filter(tag => tag.name.toLocaleLowerCase().includes(match))
+  const choices = all.filter(tag => foldTagName(tag.name).includes(match))
     .sort((a,b) => a.name.localeCompare(b.name, locale));
-  const canCreate = Boolean(catalog && trimmed && Array.from(trimmed).length <= 40 && !/\p{Cc}/u.test(query) &&
-    !all.some(tag => tag.name.toLocaleLowerCase() === match));
+  const canCreate = Boolean(catalog && normalizedDraft && !all.some(tag => foldTagName(tag.name) === match));
 
   // Final tag count per article if saved now. Articles already over the limit may keep their count but not grow.
   const draftIds = new Set(drafts.map(tag => tag.id));
@@ -105,14 +106,26 @@ export function ArticleTagPicker({ items, title, locale, close, onSaved }: {
   const atLimit = Boolean(single) && singleCount >= maxTagsPerArticle;
 
   function change(id: string, value: boolean) {
-    setChanges(current => new Map(current).set(id, value));
+    setChanges(current => {
+      const next = new Map(current);
+      if (draftIds.has(id)) {
+        if (value) next.set(id, true);
+        else next.delete(id);
+        return next;
+      }
+      const count = counts.get(id) ?? 0;
+      const uniform = count === 0 ? false : count === items.length ? true : undefined;
+      if (uniform === value) next.delete(id);
+      else next.set(id, value);
+      return next;
+    });
   }
 
   function addDraft() {
-    if (!canCreate || atLimit) return;
+    if (!canCreate || atLimit || !normalizedDraft) return;
     const id = `draft-${newTagRequestKey()}`;
-    setDrafts(current => [...current, { id, name: trimmed }]);
-    change(id, true);
+    setDrafts(current => [...current, { id, name: normalizedDraft }]);
+    setChanges(current => new Map(current).set(id, true));
     setQuery("");
   }
 
