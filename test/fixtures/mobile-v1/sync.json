@@ -67,7 +67,8 @@
         "summary": {
           "language": "en",
           "overview": "Fixture overview.",
-          "points": ["Fixture point."]
+          "points": ["Fixture point."],
+          "suggestedTags": ["Fixture tag"]
         },
         "tocItems": [],
         "language": "en",
