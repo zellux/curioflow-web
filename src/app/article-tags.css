@@ -39,9 +39,18 @@ a.articleTagChip:hover { text-decoration:underline; }
 .articleTagChoice input,.taggedArticle input { accent-color:var(--accent); flex:none; }
 .articleTagField { display:block; }
 .articleTagError { color:var(--danger); }
+.articleTagsMore .readerMoreTrigger { width:36px; height:36px; border-color:transparent; background:transparent; color:var(--ink3); }
+.articleTagsMore .readerMoreTrigger:hover,.articleTagsList li:focus-within .articleTagsMore .readerMoreTrigger { border-color:var(--line); background:var(--surface); color:var(--ink); }
+.articleTagsPlaceholder { display:grid; justify-items:center; gap:10px; margin-top:min(22vh,180px); color:var(--ink3); text-align:center; }
+.articleTagsPlaceholder svg { width:28px; height:28px; color:var(--accent); }
+.articleTagsPlaceholder p { margin:0; }
+@media (min-width: 801px) {
+  /* Both panes are visible on wide screens, so the index link is redundant. */
+  .articleTagsBack { display:none; }
+}
 @media (max-width: 800px) {
   .articleTagsWorkspace { display:block; }
-  .articleTagsIndex { border-right:0; }
+  .articleTagsIndex { border-right:0; background:transparent; }
   .articleTagsWorkspace:not(.isTagDetail) .articleTagsDetail,.articleTagsWorkspace.isTagDetail .articleTagsIndex { display:none; }
 }
 

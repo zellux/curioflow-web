@@ -101,7 +101,7 @@ export function ArticleTagsWorkspace({ tags, tagId, page, scope, cursor, initial
           <Link href={tagHref(tag.id)} aria-current={tag.id === tagId ? "page" : undefined}>
             <TagIcon /><strong>{tag.name}</strong><small>{copy.articles(tag.itemCount)}</small>
           </Link>
-          <ReaderMoreMenu label={`${copy.manage} · ${tag.name}`}>
+          <ReaderMoreMenu className="articleTagsMore" label={`${copy.manage} · ${tag.name}`}>
             <button type="button" className="readerMoreItem" data-close-menu onClick={() => setOperation({ action: "rename", tag })}>{copy.rename}</button>
             <button type="button" className="readerMoreItem" data-close-menu disabled={tags.length < 2} onClick={() => setOperation({ action: "merge", tag })}>{copy.merge}</button>
             <button type="button" className="readerMoreItem isDanger" data-close-menu onClick={() => setOperation({ action: "delete", tag })}>{copy.delete}</button>
@@ -112,7 +112,8 @@ export function ArticleTagsWorkspace({ tags, tagId, page, scope, cursor, initial
     </section>
     <section className="articleTagsDetail" aria-label={copy.tags}>
       {tagId && <Link className="articleTagsBack" href={tagHref()}>‹ {copy.allTags}</Link>}
-      {!page ? <p className="articleTagMuted">{tagId ? copy.missing : copy.listPrompt}</p> : <>
+      {!page ? (tagId ? <p className="articleTagMuted">{copy.missing}</p>
+        : <div className="articleTagsPlaceholder"><TagIcon /><p>{copy.listPrompt}</p></div>) : <>
         <div className="articleTagsHeading">
           <div><h1>{page.tag.name}</h1><p className="articleTagMuted">{copy.articles(tags.find(tag => tag.id === tagId)?.itemCount ?? 0)}</p></div>
           {(page.items.length > 0 || selection) && <button className="articleTagButton" type="button"
@@ -134,7 +135,8 @@ export function ArticleTagsWorkspace({ tags, tagId, page, scope, cursor, initial
           }} />}
           <div><h2><Link href={`/item/${encodeURIComponent(item.id)}?tag=${encodeURIComponent(page.tag.id)}` as Route}>{item.title}</Link></h2>
             <p>{[item.source?.name, new Date(item.publishedAt ?? item.createdAt).toLocaleDateString(locale), item.archivedAt && copy.archive].filter(Boolean).join(" · ")}</p>
-            <ArticleTagChips tags={item.tags} />
+            {/* The current tag is already the page title; show only the other tags. */}
+            <ArticleTagChips tags={item.tags.filter(tag => tag.id !== page.tag.id)} />
           </div>
           <ArticleTagButton item={item} locale={locale} iconOnly />
         </article>)}
