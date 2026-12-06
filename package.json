@@ -28,6 +28,7 @@
     "db:reset": "prisma migrate reset",
     "marketing:seed": "node scripts/marketing-screenshots/seed-newsletter.mjs",
     "marketing:seed:newsletter": "npm run marketing:seed",
+    "marketing:seed:store-tags": "node scripts/marketing-screenshots/seed-store-tags.mjs",
     "user:create": "node scripts/create-user.mjs",
     "sync:dev-urls": "node scripts/sync-dev-urls.mjs",
     "sync:fonts": "node scripts/sync-fonts.mjs",

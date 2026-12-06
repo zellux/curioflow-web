@@ -1,0 +1,85 @@
+{
+  "version": "store-tags-v1",
+  "captureTime": "2026-07-22T16:41:00.000Z",
+  "timeZone": "America/Los_Angeles",
+  "locales": [
+    {
+      "locale": "en",
+      "workspace": {
+        "accountId": "account-store-tags-en",
+        "accountName": "Demo workspace",
+        "userId": "user-store-tags-en",
+        "username": "demo-reader-en",
+        "email": "demo-reader-en@curioflow.example",
+        "displayName": "Demo Reader",
+        "libraryId": "library-store-tags-en",
+        "libraryName": "Synthetic Library"
+      },
+      "tags": ["Calm software", "Attention", "Design", "Tools", "Knowledge practice", "Annotation", "Archives"],
+      "articles": [
+        { "id": "quiet-architecture", "source": "Field Notes Weekly", "host": "field-notes.example", "date": "2026-07-21", "title": "The Quiet Architecture of Useful Tools", "summary": "Why the best software creates a sense of space: fewer interruptions, clearer choices, and a rhythm that supports deliberate work.", "progress": 0, "minutes": 6, "tags": ["Calm software", "Attention", "Design"] },
+        { "id": "small-software", "source": "Signal & Form", "host": "signal-and-form.example", "date": "2026-07-20", "title": "Why Small Software Keeps Winning", "summary": "A case for focused products, legible business models, and tools that become more personal the longer you use them.", "progress": 0.38, "minutes": 9, "tags": ["Calm software", "Tools"] },
+        { "id": "deliberate-attention", "source": "Margin Studies", "host": "margin-studies.example", "date": "2026-07-18", "title": "Designing for Deliberate Attention", "summary": "Interfaces can protect attention by making state visible, reducing urgency, and giving unfinished ideas somewhere calm to wait.", "progress": 0.14, "minutes": 7, "tags": ["Attention", "Design"] },
+        { "id": "knowledge-practice", "source": "Commonplace Journal", "host": "commonplace.example", "date": "2026-07-16", "title": "Notes on a Personal Knowledge Practice", "summary": "A field guide to keeping ideas useful through small rituals of reading, annotation, and return.", "progress": 0.08, "minutes": 12, "tags": ["Knowledge practice", "Annotation"] },
+        { "id": "tools-we-return-to", "source": "Slow Systems", "host": "slow-systems.example", "date": "2026-07-15", "title": "The Tools We Return To", "summary": "A conversation about why durable tools become quieter, more legible, and more personal over time.", "progress": 1, "minutes": 34, "tags": ["Tools", "Calm software"] },
+        { "id": "personal-archives", "source": "Small Tools Journal", "host": "small-tools.example", "date": "2026-07-14", "title": "Personal Archives and the Future Self", "summary": "Saving is a message to a future self; context is what makes that message useful when it returns.", "progress": 1, "minutes": 8, "tags": ["Archives", "Knowledge practice"] },
+        { "id": "libraries-gardens", "source": "The Reading Room", "host": "reading-room.example", "date": "2026-07-12", "title": "Libraries Should Feel Like Gardens", "summary": "A library becomes more valuable when old notes can surprise new questions and paths matter more than perfect classification.", "progress": 0, "minutes": 5, "tags": ["Knowledge practice", "Archives"] },
+        { "id": "ambient-index", "source": "Protocol Review", "host": "protocol-review.example", "date": "2026-07-10", "title": "The Ambient Index", "summary": "A remembered title at the right moment is often more useful than a perfect taxonomy consulted too late.", "progress": 0, "minutes": 6, "tags": ["Archives"] }
+      ],
+      "readerSummary": {
+        "articleId": "quiet-architecture",
+        "overview": "The Quiet Architecture of Useful Tools argues that durable reading tools succeed by protecting attention: fewer interruptions, visible state, and a calm place for unfinished ideas to wait until they are useful again.",
+        "points": [
+          "Calm defaults matter more than optional settings.",
+          "Annotations work best as messages to a future reader.",
+          "A reading rhythm beats an ever-growing queue."
+        ],
+        "suggestedTags": ["Attention", "Calm software", "Reading habits", "Design", "Focus"]
+      },
+      "body": [
+        "Most tools fail quietly. They ask for one more decision, one more setting, one more glance at a badge that did not need to exist.",
+        "The useful ones leave room. They make their state visible, keep their defaults calm, and let an unfinished idea wait somewhere it can be found again.",
+        "That room is an architecture, even when nobody drew it on purpose: fewer interruptions, clearer choices, and a rhythm that supports deliberate work."
+      ]
+    },
+    {
+      "locale": "zh-Hans",
+      "workspace": {
+        "accountId": "account-store-tags-zh",
+        "accountName": "演示空间",
+        "userId": "user-store-tags-zh",
+        "username": "demo-reader-zh",
+        "email": "demo-reader-zh@curioflow.example",
+        "displayName": "演示读者",
+        "libraryId": "library-store-tags-zh",
+        "libraryName": "示例资料库"
+      },
+      "tags": ["安静软件", "注意力", "设计", "工具", "知识实践", "批注", "档案"],
+      "articles": [
+        { "id": "quiet-architecture", "source": "现场笔记周刊", "host": "field-notes.example", "date": "2026-07-21", "title": "好工具的安静架构", "summary": "好软件会留出空间：更少的打扰、更清楚的选择，以及支持专注工作的节奏。", "progress": 0, "minutes": 6, "tags": ["安静软件", "注意力", "设计"] },
+        { "id": "small-software", "source": "信号与形式", "host": "signal-and-form.example", "date": "2026-07-20", "title": "小软件为什么总能赢", "summary": "专注的产品、清楚的商业模式，以及越用越贴合自己的工具。", "progress": 0.38, "minutes": 9, "tags": ["安静软件", "工具"] },
+        { "id": "deliberate-attention", "source": "页边研究", "host": "margin-studies.example", "date": "2026-07-18", "title": "为专注设计", "summary": "让状态清楚可见、减少紧迫感，并给没想完的念头一个安静的去处，界面就能保护注意力。", "progress": 0.14, "minutes": 7, "tags": ["注意力", "设计"] },
+        { "id": "knowledge-practice", "source": "札记期刊", "host": "commonplace.example", "date": "2026-07-16", "title": "个人知识实践笔记", "summary": "靠阅读、批注和回顾这些小习惯，让想法一直有用。", "progress": 0.08, "minutes": 12, "tags": ["知识实践", "批注"] },
+        { "id": "tools-we-return-to", "source": "慢系统", "host": "slow-systems.example", "date": "2026-07-15", "title": "我们一再回去用的工具", "summary": "耐用的工具为什么会随着时间变得更安静、更清楚、更贴合自己。", "progress": 1, "minutes": 34, "tags": ["工具", "安静软件"] },
+        { "id": "personal-archives", "source": "小工具志", "host": "small-tools.example", "date": "2026-07-14", "title": "个人档案与未来的自己", "summary": "保存是写给未来自己的信；有了上下文，这封信回来时才有用。", "progress": 1, "minutes": 8, "tags": ["档案", "知识实践"] },
+        { "id": "libraries-gardens", "source": "阅读室", "host": "reading-room.example", "date": "2026-07-12", "title": "图书馆应该像花园", "summary": "当旧笔记能为新问题带来惊喜，路径比完美的分类更重要，资料库也就更有价值。", "progress": 0, "minutes": 5, "tags": ["知识实践", "档案"] },
+        { "id": "ambient-index", "source": "协议评论", "host": "protocol-review.example", "date": "2026-07-10", "title": "环境索引", "summary": "在对的时刻想起一个标题，往往比太晚查阅的完美分类更有用。", "progress": 0, "minutes": 6, "tags": ["档案"] }
+      ],
+      "readerSummary": {
+        "articleId": "quiet-architecture",
+        "overview": "《好工具的安静架构》认为，经得起长期使用的阅读工具，靠的是保护注意力：更少的打扰、清楚可见的状态，以及让没想完的念头安心等待的地方。",
+        "points": [
+          "安静的默认设置比可选的设置更重要。",
+          "批注最好写成留给未来读者的话。",
+          "稳定的阅读节奏胜过越积越长的队列。"
+        ],
+        "suggestedTags": ["注意力", "安静软件", "阅读习惯", "设计", "专注"]
+      },
+      "body": [
+        "大多数工具的失败都很安静：再多一个决定，再多一个设置，再多看一眼本不必存在的角标。",
+        "好用的工具会留出空间。它们让状态清楚可见，让默认设置保持安静，也让没想完的念头有个以后找得到的地方。",
+        "这种空间本身就是一种架构，即使没人刻意画过它：更少的打扰、更清楚的选择，以及支持专注工作的节奏。"
+      ]
+    }
+  ]
+}
