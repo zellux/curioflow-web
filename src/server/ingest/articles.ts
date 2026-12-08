@@ -14,7 +14,9 @@ import {
   type LinkedPdfExtraction
 } from "@/server/ingest/extractors/article";
 import { ensurePdfDocument, storePdfFileForAccount } from "@/server/ingest/pdf";
+import { extractFeedContent, FEED_CONTENT_PARSER_VERSION, hasUsableFeedContent } from "@/server/ingest/feed-content";
 import { BACKGROUND_JOB_TYPES } from "@/server/background-job-state";
+import { JOB_STATUS } from "@/server/job-state";
 import { assertJobLease, assertJobLeaseUpdated, claimQueuedJob, fencedJobWhere, type JobLease } from "@/server/job-claim";
 import { serializeJobProgress, updateJobProgress } from "@/server/job-progress";
 import { recordBackgroundJobFailure } from "@/server/job-retry";
@@ -48,6 +50,8 @@ export type SaveArticleItemInput = {
   interactive?: boolean;
   preserveExisting?: boolean;
   skipFailedSummary?: boolean;
+  // Body from the subscribed feed, kept as a fallback for when the article page cannot be fetched.
+  feedContentHtml?: string | null;
   initialReadingState?: { createdAt?: Date; archivedAt: Date | null; readingProgress: number };
 };
 
@@ -57,6 +61,7 @@ type ArticleDocumentInput = {
 };
 
 type ArticleJobPayload = {
+  feedContentHtml?: string;
   generateSummary?: boolean;
   hasExplicitTitle?: boolean;
   includeUnsaved?: boolean;
@@ -169,6 +174,36 @@ async function extractArticle(normalizedUrl: string): Promise<ExtractedArticleWi
     if (!allowMockExtractionFallback()) throw extractionError;
     return { kind: "article", ...mockExtract(normalizedUrl, extractionError), finalUrl: normalizedUrl, hasRemoteImages: false };
   }
+}
+
+function feedContentExtraction(feedContentHtml: string | undefined, normalizedUrl: string, pageFetchError: string) {
+  const fallback = feedContentHtml ? extractFeedContent(feedContentHtml, normalizedUrl, pageFetchError) : null;
+  if (!fallback) return null;
+  const resolved = resolveArticleImageUrls(fallback.contentHtml, normalizedUrl);
+  return {
+    kind: "article" as const,
+    ...fallback,
+    contentHtml: resolved.html,
+    finalUrl: normalizedUrl,
+    hasRemoteImages: resolved.hasRemoteImages
+  };
+}
+
+/** Falls back to the feed's own copy of the article when the page cannot be read. */
+async function extractArticleWithFeedFallback(normalizedUrl: string, feedContentHtml?: string): Promise<ExtractedArticleWithImages> {
+  let extracted: ExtractedArticleWithImages;
+  try {
+    extracted = await extractArticle(normalizedUrl);
+  } catch (error) {
+    const fallback = feedContentExtraction(feedContentHtml, normalizedUrl, error instanceof Error ? error.message : String(error));
+    if (fallback) return fallback;
+    throw error;
+  }
+  if (extracted.kind === "article" && extracted.parserVersion === "mock-url-v1") {
+    const reason = typeof extracted.metadata.fallbackReason === "string" ? extracted.metadata.fallbackReason : "Mock extraction";
+    return feedContentExtraction(feedContentHtml, normalizedUrl, reason) ?? extracted;
+  }
+  return extracted;
 }
 
 function rewriteTranslationPlanImages(planJson: string, replacements: ReadonlyMap<string, string>) {
@@ -407,8 +442,14 @@ export function chunkText(text: string, targetChars = 700) {
   return chunks.length ? chunks : [text];
 }
 
+// Feed-content documents come from one subscriber's feed; other saves of the URL still try the page.
 function canReuseDocument(document: { parserVersion: string; contentType?: string } | null) {
-  return Boolean(document && document.parserVersion !== "mock-url-v1" && document.contentType !== "pdf");
+  return Boolean(
+    document
+      && document.parserVersion !== "mock-url-v1"
+      && document.parserVersion !== FEED_CONTENT_PARSER_VERSION
+      && document.contentType !== "pdf"
+  );
 }
 
 async function findReusableArticleDocument(contentObjectId: string) {
@@ -624,7 +665,7 @@ export async function processArticleIngestJob(jobId: string) {
       });
     });
 
-    const extracted = await extractArticle(normalizedUrl);
+    const extracted = await extractArticleWithFeedFallback(normalizedUrl, payload.feedContentHtml);
     if (extracted.kind === "pdf") {
       await persistLinkedPdfForJob({
         claimed,
@@ -678,7 +719,9 @@ export async function processArticleIngestJob(jobId: string) {
             itemId: item.id,
             documentId: document.id,
             summaryQueued: payload.generateSummary !== false
-          })
+          }),
+          // The feed body is only needed until the article is stored.
+          ...(payload.feedContentHtml ? { payloadJson: JSON.stringify({ ...payload, feedContentHtml: undefined }) } : {})
         }
       });
       assertJobLeaseUpdated(completed.count, claimed);
@@ -964,6 +1007,7 @@ export async function saveArticleItemWithStatus(input: SaveArticleItemInput) {
       author: input.author,
       publishedAt: input.publishedAt
     });
+    await retryFailedArticleWithFeedContent(input, existingItem, contentObject.id, normalizedUrl, shouldGenerateSummary);
     return returnExistingArticleItem(input, existingItem, { shouldGenerateSummary, targetSavedToLibrary });
   }
 
@@ -1027,6 +1071,7 @@ export async function saveArticleItemWithStatus(input: SaveArticleItemInput) {
       author: input.author,
       publishedAt: input.publishedAt
     });
+    await retryFailedArticleWithFeedContent(input, duplicateItem, contentObject.id, normalizedUrl, shouldGenerateSummary);
     return returnExistingArticleItem(input, duplicateItem, { shouldGenerateSummary, targetSavedToLibrary });
   }
 
@@ -1052,32 +1097,40 @@ export async function saveArticleItemWithStatus(input: SaveArticleItemInput) {
     return { item, alreadySaved: false };
   }
 
-  const shouldStartIngestJob = input.startIngestJob ?? true;
+  await enqueueArticleIngestJob(input, { itemId: item.id, contentObjectId: contentObject.id, normalizedUrl, shouldGenerateSummary });
+  return { item, alreadySaved: false };
+}
+
+async function enqueueArticleIngestJob(
+  input: SaveArticleItemInput,
+  target: { itemId: string; contentObjectId: string; normalizedUrl: string; shouldGenerateSummary: boolean }
+) {
   const job = await prisma.job.create({
     data: {
       libraryId: input.libraryId,
-      contentObjectId: contentObject.id,
+      contentObjectId: target.contentObjectId,
       type: BACKGROUND_JOB_TYPES.INGEST_URL,
       status: "queued",
       progressJson: serializeJobProgress({
         stage: "queued",
-        itemId: item.id,
+        itemId: target.itemId,
         sourceId: input.sourceId,
-        url: normalizedUrl
+        url: target.normalizedUrl
       }),
       payloadJson: JSON.stringify({
-        generateSummary: shouldGenerateSummary,
+        generateSummary: target.shouldGenerateSummary,
         hasExplicitTitle: Boolean(input.title?.trim()),
         includeUnsaved: true,
         interactive: Boolean(input.interactive),
-        url: normalizedUrl,
-        itemId: item.id,
-        sourceId: input.sourceId
+        url: target.normalizedUrl,
+        itemId: target.itemId,
+        sourceId: input.sourceId,
+        ...(input.feedContentHtml ? { feedContentHtml: input.feedContentHtml } : {})
       })
     }
   });
 
-  if (shouldStartIngestJob) {
+  if (input.startIngestJob ?? true) {
     startArticleJob(
       job.id,
       input.libraryId,
@@ -1085,7 +1138,32 @@ export async function saveArticleItemWithStatus(input: SaveArticleItemInput) {
       input.interactive ? "interactive" : "default"
     );
   }
-  return { item, alreadySaved: false };
+}
+
+/**
+ * A feed entry whose page fetch already failed gets another ingest attempt once its feed
+ * supplies a usable body, so existing failures recover on the next refresh.
+ */
+async function retryFailedArticleWithFeedContent(
+  input: SaveArticleItemInput,
+  item: { id: string; type: string; status: string; documentId: string | null },
+  contentObjectId: string,
+  normalizedUrl: string,
+  shouldGenerateSummary: boolean
+) {
+  if (item.type !== "article" || item.status !== "failed" || item.documentId) return;
+  if (!hasUsableFeedContent(input.feedContentHtml, normalizedUrl)) return;
+  const activeJob = await prisma.job.findFirst({
+    where: {
+      libraryId: input.libraryId,
+      contentObjectId,
+      type: { in: [BACKGROUND_JOB_TYPES.INGEST_URL, BACKGROUND_JOB_TYPES.REFETCH_ARTICLE] },
+      status: { in: [JOB_STATUS.QUEUED, JOB_STATUS.RUNNING] }
+    },
+    select: { id: true }
+  });
+  if (activeJob) return;
+  await enqueueArticleIngestJob(input, { itemId: item.id, contentObjectId, normalizedUrl, shouldGenerateSummary });
 }
 
 export async function refetchArticleItemContent(input: { libraryId: string; itemId: string }) {

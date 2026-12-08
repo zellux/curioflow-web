@@ -20,6 +20,7 @@ import {
   formatDate,
   hostnameFor,
   isArticleFetchError,
+  isFeedContentExtraction,
   isArticleFetching,
   itemKindLabel,
   statusLabel
@@ -272,7 +273,9 @@ export async function ReaderView({
   const readerHtml = preparedArticle.html;
   const tocItems = preparedArticle.tocItems;
   const summary = llmEnabled ? readLlmSummaryFromMetadata(item.document?.metadataJson, undefined, item.libraryId) : null;
-  const extractionNote = getExtractionNote(item.document?.metadataJson);
+  const extractionNote = isFeedContentExtraction(item.document?.metadataJson)
+    ? copy.item.feedContentNote
+    : getExtractionNote(item.document?.metadataJson);
   const hasFetchError = isArticleFetchError(item);
   const isFetching = isArticleFetching(item);
   const canTranslate = TRANSLATABLE_ITEM_TYPES.includes(item.type)

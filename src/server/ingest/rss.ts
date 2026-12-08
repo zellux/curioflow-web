@@ -7,6 +7,7 @@ import { assertJobLease, assertJobLeaseUpdated, claimQueuedJob, fencedJobWhere }
 import { serializeJobProgress, updateJobProgress } from "@/server/job-progress";
 import { recordBackgroundJobFailure } from "@/server/job-retry";
 import { decodeFeedTextEntities } from "@/server/ingest/feed-text";
+import { pickFeedEntryContent } from "@/server/ingest/feed-content";
 import { normalizeUrl, saveArticleItemToLibrary, sha256 } from "@/server/ingest/articles";
 import { fetchTextWithPolicy } from "@/server/outbound-http";
 import { CRAWLER_USER_AGENT } from "@/server/ingest/extractors/common";
@@ -23,6 +24,8 @@ type FeedEntry = {
   url: string;
   author: string | null;
   publishedAt: Date | null;
+  // Body the feed itself carries; used only when the article page cannot be fetched.
+  contentHtml?: string | null;
 };
 
 type QueuedFeedEntry = Omit<FeedEntry, "publishedAt"> & {
@@ -89,6 +92,17 @@ function text(value: unknown): string | null {
     return text(record["#text"]) ?? text(record.text);
   }
 
+  return null;
+}
+
+// Unlike text(), keeps markup: the XML parser has already decoded escaped HTML once.
+function feedHtml(value: unknown): string | null {
+  if (typeof value === "string") return value.trim() || null;
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    // Atom type="xhtml" arrives as parsed child elements; only string bodies are kept.
+    return typeof record["#text"] === "string" ? record["#text"].trim() || null : null;
+  }
   return null;
 }
 
@@ -214,8 +228,14 @@ function queuedFeedEntry(entry: FeedEntry): QueuedFeedEntry {
     title: entry.title,
     url: entry.url,
     author: entry.author,
-    publishedAt: entry.publishedAt?.toISOString() ?? null
+    publishedAt: entry.publishedAt?.toISOString() ?? null,
+    ...(entry.contentHtml ? { contentHtml: entry.contentHtml } : {})
   };
+}
+
+// The finished job keeps its entry list for diagnostics; the bodies already live in ingest jobs.
+function finishedFeedEntry(entry: QueuedFeedEntry): QueuedFeedEntry {
+  return { ...entry, contentHtml: undefined };
 }
 
 function feedEntryFromJob(entry: QueuedFeedEntry): FeedEntry {
@@ -295,6 +315,7 @@ export async function processRssSourceJob(jobId: string) {
         publishedAt: entry.publishedAt,
         generateSummary: payload.generateSummary ?? true,
         savedToLibrary: sourceState.autoSaveToLibrary,
+        feedContentHtml: entry.contentHtml,
         // Every refresh re-saves the whole feed; failed summaries rerun only on explicit retry.
         skipFailedSummary: true,
         startIngestJob: false
@@ -347,7 +368,7 @@ export async function processRssSourceJob(jobId: string) {
             totalEntries: parsedFeed?.entries.length ?? payload.totalEntries,
             indexedEntries: entries.length,
             indexLimit: MAX_INITIAL_FEED_ITEMS,
-            entries: payload.entries ?? entries.map(queuedFeedEntry),
+            entries: (payload.entries ?? entries.map(queuedFeedEntry)).map(finishedFeedEntry),
             processedEntries: entries.length
           })
         }
@@ -437,7 +458,7 @@ function parseRssFeed(parsed: Record<string, unknown>, feedUrl: string): ParsedF
   const title = text(channel.title) ?? new URL(feedUrl).hostname;
   const siteUrl = rssLink(channel.link);
   const entries = asArray(channel.item)
-    .map((raw) => {
+    .map((raw): FeedEntry | null => {
       const item = raw as Record<string, unknown>;
       const rawUrl = rssLink(item.link) ?? text(item.guid);
       if (!rawUrl) return null;
@@ -447,7 +468,8 @@ function parseRssFeed(parsed: Record<string, unknown>, feedUrl: string): ParsedF
         title: text(item.title),
         url: normalizeEntryUrl(rawUrl, feedUrl),
         author: text(item.author) ?? authorName(item.creator),
-        publishedAt: feedEntryPublishedAt(item)
+        publishedAt: feedEntryPublishedAt(item),
+        contentHtml: pickFeedEntryContent([feedHtml(item.encoded), feedHtml(item.description)])
       };
     })
     .filter((entry): entry is FeedEntry => Boolean(entry));
@@ -462,7 +484,7 @@ function parseAtomFeed(parsed: Record<string, unknown>, feedUrl: string): Parsed
   const title = text(feed.title) ?? new URL(feedUrl).hostname;
   const siteUrl = atomLink(feed.link);
   const entries = asArray(feed.entry)
-    .map((raw) => {
+    .map((raw): FeedEntry | null => {
       const entry = raw as Record<string, unknown>;
       const rawUrl = atomLink(entry.link) ?? text(entry.id);
       if (!rawUrl) return null;
@@ -472,7 +494,8 @@ function parseAtomFeed(parsed: Record<string, unknown>, feedUrl: string): Parsed
         title: text(entry.title),
         url: normalizeEntryUrl(rawUrl, feedUrl),
         author: authorName(entry.author),
-        publishedAt: feedEntryPublishedAt(entry)
+        publishedAt: feedEntryPublishedAt(entry),
+        contentHtml: pickFeedEntryContent([feedHtml(entry.content), feedHtml(entry.summary)])
       };
     })
     .filter((entry): entry is FeedEntry => Boolean(entry));
@@ -488,7 +511,7 @@ function parseRdfFeed(parsed: Record<string, unknown>, feedUrl: string): ParsedF
   const title = text(channel.title) ?? new URL(feedUrl).hostname;
   const siteUrl = rssLink(channel.link);
   const entries = asArray(rdf.item)
-    .map((raw) => {
+    .map((raw): FeedEntry | null => {
       const item = raw as Record<string, unknown>;
       const rawUrl = rssLink(item.link) ?? text(item.about);
       if (!rawUrl) return null;
@@ -498,7 +521,8 @@ function parseRdfFeed(parsed: Record<string, unknown>, feedUrl: string): ParsedF
         title: text(item.title),
         url: normalizeEntryUrl(rawUrl, feedUrl),
         author: text(item.creator) ?? authorName(item.author),
-        publishedAt: feedEntryPublishedAt(item)
+        publishedAt: feedEntryPublishedAt(item),
+        contentHtml: pickFeedEntryContent([feedHtml(item.encoded), feedHtml(item.description)])
       };
     })
     .filter((entry): entry is FeedEntry => Boolean(entry));
@@ -681,6 +705,8 @@ export async function previewRssSourceForCurrentLibrary(inputUrl: string) {
       : null,
     entries: feed.entries.slice(0, 5).map((entry) => ({
       ...entry,
+      // Bodies stay on the server; the preview only lists entries.
+      contentHtml: undefined,
       publishedAt: entry.publishedAt?.toISOString() ?? null
     }))
   };

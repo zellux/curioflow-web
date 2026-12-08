@@ -38,6 +38,17 @@ export function fallbackReason(metadataJson: string | undefined) {
   }
 }
 
+/** True when the article body came from the subscribed feed because the page could not be fetched. */
+export function isFeedContentExtraction(metadataJson: string | null | undefined) {
+  if (!metadataJson) return false;
+
+  try {
+    return (JSON.parse(metadataJson) as { extractor?: unknown }).extractor === "feed-content";
+  } catch {
+    return false;
+  }
+}
+
 export function isSummaryGenerationPending(metadataJson: string | null | undefined) {
   if (!metadataJson) return false;
 

@@ -9,6 +9,7 @@ import { savePdfToLibrary } from "../src/server/ingest/pdf.ts";
 import { processArticleIngestJob, processArticleRefetchJob, refetchArticleItemContent } from "../src/server/ingest/articles.ts";
 import { saveUrlToLibrary, saveUrlWithStatus } from "../src/server/ingest/url.ts";
 import { getInboxItems } from "../src/server/items.ts";
+import { processRssSourceJob } from "../src/server/ingest/rss.ts";
 
 before(async () => {
   await prisma.account.create({ data: { id: "service-account", name: "Service tests" } });
@@ -760,4 +761,91 @@ test("article tags return sorted links and enqueue summaries once when saving an
 
   await mutateArticleTags(library, mutation, "save-sorted-tags");
   assert.equal(await prisma.job.count({ where: { libraryId: library.id, type: "generate_summary" } }), 1);
+});
+
+test("RSS entries fall back to the feed body when the article page cannot be fetched", async (t) => {
+  const libraryId = "service-library";
+  const origin = "https://93.184.216.35";
+  const paragraph = "Feed fallback paragraph with enough words to count as a complete article body. ";
+  const fullBody = `<p>${paragraph.repeat(5)}</p>`;
+  const pageText = "Page paragraph extracted from the original article instead of the feed copy. ".repeat(5);
+  const feedBodies = new Map([
+    ["paywalled", fullBody],
+    ["teaser", "<p>Only a teaser.</p>"],
+    ["readable", fullBody]
+  ]);
+  const feedXml = () => `<?xml version="1.0"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fallback feed</title>
+${[...feedBodies].map(([slug, body]) => `<item><guid>${slug}</guid><title>${slug} entry</title><link>${origin}/${slug}</link>
+<content:encoded><![CDATA[${body}]]></content:encoded></item>`).join("")}
+</channel></rss>`;
+  t.mock.method(globalThis, "fetch", async (input: URL) => {
+    if (input.pathname === "/feed") return new Response(feedXml(), { headers: { "content-type": "application/rss+xml" } });
+    if (input.pathname === "/readable") {
+      return new Response(`<title>Readable page</title><article><p>${pageText}</p></article>`, { headers: { "content-type": "text/html" } });
+    }
+    return new Response("Subscribers only", { status: 401, headers: { "content-type": "text/html" } });
+  });
+  const originalWorkerSetting = process.env.CURIOFLOW_RUN_BACKGROUND_WORKER;
+  t.after(() => {
+    if (originalWorkerSetting === undefined) delete process.env.CURIOFLOW_RUN_BACKGROUND_WORKER;
+    else process.env.CURIOFLOW_RUN_BACKGROUND_WORKER = originalWorkerSetting;
+  });
+  process.env.CURIOFLOW_RUN_BACKGROUND_WORKER = "true";
+
+  const source = await prisma.source.create({ data: { libraryId, type: "rss", name: "Fallback feed", url: `${origin}/feed` } });
+  const refresh = async () => {
+    const job = await prisma.job.create({ data: {
+      libraryId, sourceId: source.id, type: "fetch_source",
+      payloadJson: JSON.stringify({ sourceId: source.id, feedUrl: `${origin}/feed`, generateSummary: false })
+    } });
+    await processRssSourceJob(job.id);
+    const rssJob = await prisma.job.findUniqueOrThrow({ where: { id: job.id } });
+    assert.equal(rssJob.status, "succeeded");
+    assert.doesNotMatch(rssJob.payloadJson, /Feed fallback paragraph/);
+    const ingestJobs = await prisma.job.findMany({ where: { libraryId, type: "ingest_url", status: "queued", payloadJson: { contains: source.id } } });
+    await prisma.job.updateMany({ where: { id: { in: ingestJobs.map(ingest => ingest.id) } }, data: { maxAttempts: 1 } });
+    for (const ingest of ingestJobs) await processArticleIngestJob(ingest.id);
+    return ingestJobs;
+  };
+  const readEntry = (slug: string) => prisma.item.findFirstOrThrow({ where: { libraryId, url: `${origin}/${slug}` }, include: { document: true } });
+
+  const firstJobs = await refresh();
+  assert.equal(firstJobs.length, 3);
+  const paywalled = await readEntry("paywalled");
+  assert.equal(paywalled.status, "ready");
+  assert.equal(paywalled.title, "paywalled entry");
+  assert.equal(paywalled.document?.parserVersion, "feed-content-v1");
+  assert.match(paywalled.document?.articleHtml ?? "", /Feed fallback paragraph/);
+  assert.match(paywalled.document?.metadataJson ?? "", /"pageFetchError":"[^"]*401/);
+  const paywalledJob = await prisma.job.findFirstOrThrow({ where: { contentObjectId: paywalled.contentObjectId, type: "ingest_url" } });
+  assert.doesNotMatch(paywalledJob.payloadJson, /feedContentHtml/);
+  const mobile = await getMobileItemPayload(paywalled.id, `http://localhost/api/mobile/v1/items/${paywalled.id}`);
+  assert.match(mobile.item?.document?.html ?? "", /Feed fallback paragraph/);
+
+  const readable = await readEntry("readable");
+  assert.equal(readable.status, "ready");
+  assert.equal(readable.document?.parserVersion, "readability-jsdom-v1");
+  assert.match(readable.document?.text ?? "", /Page paragraph/);
+
+  const teaser = await readEntry("teaser");
+  assert.equal(teaser.status, "failed");
+  assert.equal(teaser.document, null);
+
+  // A later refresh that carries the full body recovers the failed entry, and only that one.
+  feedBodies.set("teaser", fullBody);
+  const secondJobs = await refresh();
+  assert.deepEqual(secondJobs.map(job => job.contentObjectId), [teaser.contentObjectId]);
+  const recovered = await readEntry("teaser");
+  assert.equal(recovered.status, "ready");
+  assert.equal(recovered.document?.parserVersion, "feed-content-v1");
+  assert.equal((await refresh()).length, 0);
+
+  // Another account saving the URL tries the page instead of reusing this feed's copy.
+  await prisma.account.create({ data: { id: "fallback-account", name: "Other" } });
+  await prisma.library.create({ data: { id: "fallback-library", accountId: "fallback-account", name: "Other" } });
+  process.env.CURIOFLOW_RUN_BACKGROUND_WORKER = "false";
+  const otherSave = await saveUrlToLibrary("fallback-library", `${origin}/paywalled`);
+  assert.equal(otherSave.status, "pending");
+  assert.equal(otherSave.documentId, null);
 });
