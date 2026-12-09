@@ -105,7 +105,7 @@ test("current OpenRouter presets use its unified reasoning format with room for 
     assert.ok(body.max_tokens > 650);
     return Response.json({ choices: [{ message: { content: "Summary" } }] });
   });
-  for (const model of ["deepseek/deepseek-v4.1-flash", "z-ai/glm-5.3", "z-ai/glm-5.3-flash", "xiaomi/mimo-v2.6-flash"]) {
+  for (const model of ["deepseek/deepseek-v4.1-flash", "z-ai/glm-5.3", "z-ai/glm-5.3-flash", "xiaomi/mimo-v2.6-flash", "meta/muse-ember"]) {
     assert.equal(await completeTextWithLlm({
       apiKey: "test-key", baseUrl: "https://openrouter.ai/api/v1", model, provider: "openrouter"
     }, [{ role: "user", content: "Summarize" }], { maxTokens: 650 }), "Summary");
@@ -161,7 +161,7 @@ test("reasoning none disables optional OpenRouter reasoning, keeps low for GLM 5
     return Response.json({ choices: [{ finish_reason: "stop", message: { content: "Translated" } }] });
   });
 
-  for (const model of ["z-ai/glm-5.2", "z-ai/glm-4.7", "deepseek/deepseek-v4.1-flash", "xiaomi/mimo-v2.6-flash", "minimax/minimax-m3"]) {
+  for (const model of ["z-ai/glm-5.2", "z-ai/glm-4.7", "deepseek/deepseek-v4.1-flash", "xiaomi/mimo-v2.6-flash", "meta/muse-ember", "minimax/minimax-m3"]) {
     assert.equal(llmReasoningTokenReserve({ provider: "openrouter", model }, "none"), 0);
     assert.equal(await completeTextWithLlm({
       apiKey: "test-key", baseUrl: "https://openrouter.ai/api/v1", model, provider: "openrouter"

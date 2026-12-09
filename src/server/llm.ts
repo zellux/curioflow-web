@@ -11,7 +11,7 @@ const OPENAI_GPT6_RE = /^gpt-6(?:[.-]|$)/;
 const OPENAI_GPT6_SUPPORTS_NONE_RE = /^gpt-6-luna(?:-|$)/;
 // Verified via OpenRouter /api/v1/models: GLM 5.3 variants enforce mandatory reasoning (lowest effort: "low").
 const OPENROUTER_MANDATORY_REASONING_RE = /^z-ai\/glm-5\.3(?:$|[.-]|:[a-z0-9-]+$)/i;
-const OPENROUTER_REASONING_PRESET_RE = /^(?:z-ai\/glm-(?:4\.[5-9]|5)(?:[.-]|$)|deepseek\/deepseek-v4\.1-flash|xiaomi\/mimo-v2\.6-flash)/i;
+const OPENROUTER_REASONING_PRESET_RE = /^(?:z-ai\/glm-(?:4\.[5-9]|5)(?:[.-]|$)|deepseek\/deepseek-v4\.1-flash|xiaomi\/mimo-v2\.6-flash|meta\/muse-ember)/i;
 
 export type LlmReasoningMode = "default" | "none";
 
