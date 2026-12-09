@@ -13,7 +13,7 @@ export function modelContextWindowPreset(provider: string, model: string): numbe
     if (/^gpt-4o(?:-|$)/.test(id)) return 128_000;
     if (/^(o3|o4-mini)(?:-|$)/.test(id)) return 200_000;
   }
-  if (provider === "anthropic" && /^claude-(?:(?:opus|sonnet|haiku)-5-5|fable-5-1)(?:-|$)/.test(id)) return 1_000_000;
+  if (provider === "anthropic" && /^claude-(?:(?:opus|sonnet|haiku)-5-5|fable-5-[12])(?:-|$)/.test(id)) return 1_000_000;
   if (provider === "meta" && (/^muse-spark-1\.(?:1|[23](?:-contributor)?)$/.test(id) || id === "muse-wonder-1.0")) return 1_048_576;
   if (provider === "openrouter") {
     const windows: Record<string, number> = {

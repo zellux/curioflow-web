@@ -1,5 +1,5 @@
 # LLM context limits
 
-Set context limits in **Settings → Language model**. Leave a limit empty for automatic sizing. Summaries, translations and briefings share one setting. Ask has its own.
+Set the context limit in **Settings → Language model**. Leave it empty for automatic sizing. Every LLM feature (summaries, translations, briefings and Ask) uses the same model and limit.
 
-When troubleshooting a local provider, check its loaded context size. If lowering a limit makes a pending translation batch too large to resume, restore the previous limit and retry.
+When troubleshooting a local provider, check its loaded context size. If lowering the limit makes a pending translation batch too large to resume, restore the previous limit and retry.

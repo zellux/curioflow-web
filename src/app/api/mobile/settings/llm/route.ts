@@ -17,11 +17,16 @@ function llmSettingsErrorResponse(error: unknown) {
   throw error;
 }
 
+// iOS builds before the single-model change still decode an optional askModel; every feature now uses `model`.
+function withLegacyAskModel<T extends { model: string }>(settings: T) {
+  return { ...settings, askModel: settings.model };
+}
+
 export async function GET() {
   try {
     const { user } = await getMobileContext();
     const settings = await getLlmSettingsForAccount(user.accountId);
-    return NextResponse.json({ settings });
+    return NextResponse.json({ settings: withLegacyAskModel(settings) });
   } catch (error) {
     return llmSettingsErrorResponse(error);
   }
@@ -33,13 +38,11 @@ export async function POST(request: Request) {
     provider?: string;
     baseUrl?: string;
     model?: string;
-    askModel?: string;
     systemLanguage?: string;
     summaryLanguage?: string;
     summaryConcurrency?: number | string;
     apiKey?: string;
     contextWindowLimit?: number | string | null;
-    askContextWindowLimit?: number | string | null;
   } | null;
 
   if (!body) {
@@ -53,9 +56,7 @@ export async function POST(request: Request) {
       provider: body.provider ?? "",
       baseUrl: body.baseUrl ?? "",
       model: body.model ?? "",
-      askModel: body.askModel,
       contextWindowLimit: body.contextWindowLimit,
-      askContextWindowLimit: body.askContextWindowLimit,
       systemLanguage: body.systemLanguage,
       summaryLanguage: body.summaryLanguage,
       summaryConcurrency: body.summaryConcurrency,
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
     });
     const settings = await getLlmSettingsForAccount(result.saved.accountId);
     return NextResponse.json({
-      settings,
+      settings: withLegacyAskModel(settings),
       contextWindowError: result.contextWindowError
     });
   } catch (error) {

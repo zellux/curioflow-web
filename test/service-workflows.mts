@@ -698,7 +698,7 @@ test("summary generation suggests up to five library-scoped tags in the same LLM
   const library = await prisma.library.create({ data: { accountId: account.id, name: "Summary tag test" } });
   const otherLibrary = await prisma.library.create({ data: { accountId: account.id, name: "Other tags" } });
   await prisma.llmSetting.create({ data: {
-    accountId: account.id, provider: "local", model: "summary-light", askModel: "ask-large",
+    accountId: account.id, provider: "local", model: "summary-light",
     baseUrl: "http://127.0.0.1:11119/v1", enabled: true, summaryLanguage: "en"
   } });
   await mutateArticleTags(library, { action: "create", name: "Design" });
@@ -738,7 +738,7 @@ test("article tags return sorted links and enqueue summaries once when saving an
   const account = await prisma.account.create({ data: { name: "Sorted tag save" } });
   const library = await prisma.library.create({ data: { accountId: account.id, name: "Sorted tag save" } });
   await prisma.llmSetting.create({ data: {
-    accountId: account.id, provider: "local", model: "summary-light", askModel: "ask-large",
+    accountId: account.id, provider: "local", model: "summary-light",
     baseUrl: "http://127.0.0.1:11119/v1", enabled: true, summaryLanguage: "en"
   } });
   const content = await prisma.contentObject.create({ data: { canonicalKey: "sorted-tag-save", type: "article", status: "ready" } });

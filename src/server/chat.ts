@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { getCurrentLibrary } from "@/server/auth";
 import { canCallTextLlm, completeTextWithLlm, llmReasoningTokenReserve } from "@/server/llm";
-import { getAskLlmRuntimeSettingsForAccount } from "@/server/settings";
+import { getLlmRuntimeSettingsForAccount } from "@/server/settings";
 import { runAgentLoop, type AgentAction, type ChatAgentStatus, type ChatCitation, type ChatMessageEvidence, type ChatToolActivity } from "@/server/chat-protocol";
 import { libraryAgentSystemPrompt } from "@/server/chat-agent-prompt";
 import { buildAskMessages } from "@/server/chat-context";
@@ -217,7 +217,7 @@ function fallbackAnswer(question: string, citations: ChatCitation[]) {
 }
 
 async function runAgent(context: ToolContext, question: string, conversation: Array<{ role: string; content: string }>) {
-  const settings = await getAskLlmRuntimeSettingsForAccount(context.accountId);
+  const settings = await getLlmRuntimeSettingsForAccount(context.accountId);
 
   if (!canCallTextLlm(settings)) {
     const result = await searchLibrary(context, { query: question, limit: 4 });

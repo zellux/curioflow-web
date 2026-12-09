@@ -99,7 +99,6 @@ async function main() {
       enabled: false,
       provider: "managed",
       model: "managed",
-      askModel: "managed",
       systemLanguage: "en",
       summaryLanguage: "en",
       summaryConcurrency: 1

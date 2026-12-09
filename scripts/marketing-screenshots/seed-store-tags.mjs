@@ -41,7 +41,7 @@ async function seedLocale(locale, passwordHash) {
   await prisma.llmSetting.create({
     data: {
       id: `llm-setting-${key}`, accountId: workspace.accountId, enabled: true, provider: "local", baseUrl: "http://127.0.0.1:9/v1",
-      model: "demo", askModel: "demo", systemLanguage: locale.locale, summaryLanguage: locale.locale, summaryConcurrency: 1
+      model: "demo", systemLanguage: locale.locale, summaryLanguage: locale.locale, summaryConcurrency: 1
     }
   });
 

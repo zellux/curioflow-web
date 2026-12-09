@@ -74,7 +74,6 @@ async function exportPayload(accountId: string) {
           provider: true,
           baseUrl: true,
           model: true,
-          askModel: true,
           systemLanguage: true,
           summaryLanguage: true,
           summaryConcurrency: true,

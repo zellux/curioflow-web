@@ -25,11 +25,8 @@ type LlmSettings = {
   enabled: boolean;
   hasApiKey: boolean;
   model: string;
-  askModel: string;
   modelContextWindow: number | null;
   contextWindowLimit: number | null;
-  askContextWindowLimit: number | null;
-  askModelContextWindow: number | null;
   provider: string;
   summaryConcurrency: number;
   summaryLanguage: string;
@@ -333,9 +330,6 @@ export function SettingsDialog({
               initialModel={llmSettings.model}
               initialModelContextWindow={llmSettings.modelContextWindow}
               initialContextWindowLimit={llmSettings.contextWindowLimit}
-              initialAskContextWindowLimit={llmSettings.askContextWindowLimit}
-              initialAskModel={llmSettings.askModel}
-              initialAskModelContextWindow={llmSettings.askModelContextWindow}
               initialProvider={llmSettings.provider}
               contextWindowError={llmError}
               locale={locale}

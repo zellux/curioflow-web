@@ -8,8 +8,8 @@ const DEFAULT_LLM_SETTINGS = {
   enabled: true,
   provider: "openai",
   baseUrl: "https://api.openai.com/v1",
+  // One model serves summaries, translations, briefings and Ask.
   model: "gpt-6-luna",
-  askModel: "gpt-6.1-sol",
   systemLanguage: "en",
   summaryLanguage: "en",
   summaryConcurrency: 5
@@ -48,9 +48,7 @@ export async function getLlmSettingsForAccount(accountId: string) {
     return {
       ...DEFAULT_LLM_SETTINGS,
       contextWindowLimit: null,
-      askContextWindowLimit: null,
       modelContextWindow: null,
-      askModelContextWindow: null,
       hasApiKey: false,
       updatedAt: null
     };
@@ -61,14 +59,11 @@ export async function getLlmSettingsForAccount(accountId: string) {
     provider: settings.provider,
     baseUrl: settings.baseUrl ?? DEFAULT_PROVIDER_BASE_URLS[settings.provider] ?? DEFAULT_LLM_SETTINGS.baseUrl,
     model: settings.model,
-    askModel: settings.askModel ?? settings.model,
     systemLanguage: normalizeLanguage(settings.systemLanguage),
     summaryLanguage: normalizeSummaryLanguage(settings.summaryLanguage),
     summaryConcurrency: normalizeSummaryConcurrency(settings.summaryConcurrency),
     contextWindowLimit: settings.contextWindowLimit,
-    askContextWindowLimit: settings.askContextWindowLimit,
     modelContextWindow: settings.modelContextWindow,
-    askModelContextWindow: settings.askModelContextWindow,
     hasApiKey: Boolean(settings.apiKey),
     updatedAt: settings.updatedAt
   };
@@ -89,23 +84,11 @@ export async function getLlmRuntimeSettingsForAccount(accountId: string) {
     provider: settings?.provider ?? DEFAULT_LLM_SETTINGS.provider,
     baseUrl: settings?.baseUrl ?? DEFAULT_PROVIDER_BASE_URLS[settings?.provider ?? ""] ?? DEFAULT_LLM_SETTINGS.baseUrl,
     model: settings?.model ?? DEFAULT_LLM_SETTINGS.model,
-    askModel: settings?.askModel ?? settings?.model ?? DEFAULT_LLM_SETTINGS.askModel,
     systemLanguage: normalizeLanguage(settings?.systemLanguage),
     summaryLanguage: normalizeSummaryLanguage(settings?.summaryLanguage),
     summaryConcurrency: normalizeSummaryConcurrency(settings?.summaryConcurrency),
     modelContextWindow: effectiveContextWindow(settings?.modelContextWindow ?? null, settings?.contextWindowLimit ?? null, modelContextWindowPreset(settings?.provider ?? DEFAULT_LLM_SETTINGS.provider, settings?.model ?? DEFAULT_LLM_SETTINGS.model)),
-    askModelContextWindow: effectiveContextWindow(settings?.askModelContextWindow ?? null, settings?.askContextWindowLimit ?? null, modelContextWindowPreset(settings?.provider ?? DEFAULT_LLM_SETTINGS.provider, settings?.askModel ?? settings?.model ?? DEFAULT_LLM_SETTINGS.askModel)),
     apiKey: openSecret(settings?.apiKey)
-  };
-}
-
-export async function getAskLlmRuntimeSettingsForAccount(accountId: string) {
-  const settings = await getLlmRuntimeSettingsForAccount(accountId);
-
-  return {
-    ...settings,
-    model: settings.askModel,
-    modelContextWindow: settings.askModelContextWindow
   };
 }
 
@@ -119,13 +102,11 @@ export type LlmSettingsInput = {
   provider: string;
   baseUrl: string;
   model: string;
-  askModel?: string;
   systemLanguage?: string;
   summaryLanguage?: string;
   summaryConcurrency?: number | string;
   apiKey?: string;
   contextWindowLimit?: number | string | null;
-  askContextWindowLimit?: number | string | null;
 };
 
 export async function upsertLlmSettingsForAccount(accountId: string, input: LlmSettingsInput) {
@@ -135,22 +116,16 @@ export async function upsertLlmSettingsForAccount(accountId: string, input: LlmS
   const provider = input.provider.trim() || DEFAULT_LLM_SETTINGS.provider;
   const baseUrl = input.baseUrl.trim() || DEFAULT_PROVIDER_BASE_URLS[provider] || DEFAULT_LLM_SETTINGS.baseUrl;
   const model = input.model.trim() || DEFAULT_LLM_SETTINGS.model;
-  const askModel = input.askModel?.trim();
   const systemLanguage = normalizeLanguage(input.systemLanguage);
   const summaryLanguage = normalizeSummaryLanguage(input.summaryLanguage);
   const summaryConcurrency = normalizeSummaryConcurrency(input.summaryConcurrency);
   const before = await prisma.llmSetting.findUnique({ where: { accountId } });
   const connectionChanged = before?.provider !== provider || before?.baseUrl !== baseUrl;
   const modelChanged = connectionChanged || before?.model !== model;
-  const resolvedAskModel = input.askModel === undefined ? before?.askModel ?? model : askModel || model;
-  const askModelChanged = connectionChanged || (before?.askModel ?? before?.model) !== resolvedAskModel;
   const contextWindowLimit = parseContextWindowLimit(input.contextWindowLimit) ?? (input.contextWindowLimit === undefined && !modelChanged ? before?.contextWindowLimit : null) ?? null;
-  const askContextWindowLimit = parseContextWindowLimit(input.askContextWindowLimit) ?? (input.askContextWindowLimit === undefined && !askModelChanged ? before?.askContextWindowLimit : null) ?? null;
-  for (const [limit, capacity] of [
-    [contextWindowLimit, (!modelChanged ? before?.modelContextWindow : null) ?? modelContextWindowPreset(provider, model)],
-    [askContextWindowLimit, (!askModelChanged ? before?.askModelContextWindow : null) ?? modelContextWindowPreset(provider, resolvedAskModel)]
-  ]) {
-    if (limit && capacity && limit > capacity) throw new ContextWindowValidationError(`Context limit cannot exceed this model's ${capacity.toLocaleString("en-US")}-token capacity.`);
+  const capacity = (!modelChanged ? before?.modelContextWindow : null) ?? modelContextWindowPreset(provider, model);
+  if (contextWindowLimit && capacity && contextWindowLimit > capacity) {
+    throw new ContextWindowValidationError(`Context limit cannot exceed this model's ${capacity.toLocaleString("en-US")}-token capacity.`);
   }
   const apiKey = input.apiKey?.trim();
   if (apiKey) {
@@ -165,12 +140,10 @@ export async function upsertLlmSettingsForAccount(accountId: string, input: LlmS
       provider,
       baseUrl,
       model,
-      ...(input.askModel !== undefined ? { askModel: askModel || model } : {}),
       systemLanguage,
       summaryLanguage,
       summaryConcurrency,
       contextWindowLimit,
-      askContextWindowLimit,
       ...(storedApiKey ? { apiKey: storedApiKey } : {})
     },
     create: {
@@ -179,12 +152,10 @@ export async function upsertLlmSettingsForAccount(accountId: string, input: LlmS
       provider,
       baseUrl,
       model,
-      askModel: askModel || model,
       systemLanguage,
       summaryLanguage,
       summaryConcurrency,
       contextWindowLimit,
-      askContextWindowLimit,
       apiKey: storedApiKey
     }
   });
@@ -200,88 +171,42 @@ function contextProbeError(error: unknown) {
   return message.replace(/\s+/g, " ").trim().slice(0, 700);
 }
 
-type ContextProbeOptions = { probeAskModel?: boolean };
-
-export async function saveLlmSettingsForAccount(accountId: string, input: LlmSettingsInput, { probeAskModel = true }: ContextProbeOptions = {}) {
+export async function saveLlmSettingsForAccount(accountId: string, input: LlmSettingsInput) {
   const before = await prisma.llmSetting.findUnique({ where: { accountId } });
   const saved = await upsertLlmSettingsForAccount(accountId, input);
   const savedBaseUrl = saved.baseUrl ?? DEFAULT_PROVIDER_BASE_URLS[saved.provider] ?? DEFAULT_LLM_SETTINGS.baseUrl;
-  const savedAskModel = saved.askModel ?? saved.model;
   const beforeBaseUrl = before?.baseUrl
     ?? DEFAULT_PROVIDER_BASE_URLS[before?.provider ?? ""]
     ?? DEFAULT_LLM_SETTINGS.baseUrl;
-  const beforeAskModel = before?.askModel ?? before?.model;
-  const connectionChanged = !before
+  const contextWindowNeedsRefresh = !before
     || before.provider !== saved.provider
     || beforeBaseUrl !== savedBaseUrl
-    || Boolean(input.apiKey?.trim());
-  const summaryContextWindowNeedsRefresh = connectionChanged
-    || before?.model !== saved.model
+    || Boolean(input.apiKey?.trim())
+    || before.model !== saved.model
     || saved.modelContextWindow === null;
-  const askContextWindowNeedsRefresh = connectionChanged
-    || beforeAskModel !== savedAskModel
-    || saved.askModelContextWindow === null;
 
-  if (!summaryContextWindowNeedsRefresh && !askContextWindowNeedsRefresh) {
+  if (!contextWindowNeedsRefresh) {
     return { contextWindowError: null, contextWindowsFetched: false, saved };
   }
 
-  await prisma.llmSetting.update({
-    where: { accountId },
-    data: {
-      ...(summaryContextWindowNeedsRefresh ? { modelContextWindow: null } : {}),
-      ...(askContextWindowNeedsRefresh ? { askModelContextWindow: null } : {})
-    }
-  });
+  await prisma.llmSetting.update({ where: { accountId }, data: { modelContextWindow: null } });
 
-  const probeSettings = {
-    apiKey: openSecret(saved.apiKey),
-    baseUrl: savedBaseUrl,
-    provider: saved.provider
-  };
-  const modelPromises = new Map<string, Promise<number>>();
-  const probe = (model: string) => {
-    const existing = modelPromises.get(model);
-    if (existing) return existing;
-    const request = fetchLlmContextWindow(probeSettings, model);
-    modelPromises.set(model, request);
-    return request;
-  };
-  const targets = [
-    ...(summaryContextWindowNeedsRefresh ? [{ field: "modelContextWindow" as const, model: saved.model }] : []),
-    ...(probeAskModel && askContextWindowNeedsRefresh ? [{ field: "askModelContextWindow" as const, model: savedAskModel }] : [])
-  ];
-  const results = await Promise.allSettled(targets.map(({ model }) => probe(model)));
-  const contextWindowUpdate: {
-    askModelContextWindow?: number;
-    modelContextWindow?: number;
-  } = {};
-  const errors: string[] = [];
-
-  results.forEach((result, index) => {
-    const target = targets[index];
-    if (result.status === "fulfilled") {
-      contextWindowUpdate[target.field] = result.value;
-      return;
-    }
-    errors.push(`${target.model}: ${contextProbeError(result.reason)}`);
-  });
-
-  if (Object.keys(contextWindowUpdate).length > 0) {
-    await prisma.llmSetting.update({
-      where: { accountId },
-      data: contextWindowUpdate
-    });
+  let contextWindowError: string | null = null;
+  try {
+    const modelContextWindow = await fetchLlmContextWindow({
+      apiKey: openSecret(saved.apiKey),
+      baseUrl: savedBaseUrl,
+      provider: saved.provider
+    }, saved.model);
+    await prisma.llmSetting.update({ where: { accountId }, data: { modelContextWindow } });
+  } catch (error) {
+    contextWindowError = `${saved.model}: ${contextProbeError(error)}`.slice(0, 1000);
   }
 
-  return {
-    contextWindowError: errors.length > 0 ? [...new Set(errors)].join(" · ").slice(0, 1000) : null,
-    contextWindowsFetched: targets.length > 0,
-    saved
-  };
+  return { contextWindowError, contextWindowsFetched: true, saved };
 }
 
-export async function saveLlmSettingsForCurrentAccount(input: LlmSettingsInput, options?: ContextProbeOptions) {
+export async function saveLlmSettingsForCurrentAccount(input: LlmSettingsInput) {
   const user = await getCurrentUser();
-  return saveLlmSettingsForAccount(user.accountId, input, options);
+  return saveLlmSettingsForAccount(user.accountId, input);
 }

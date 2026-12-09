@@ -1,6 +1,5 @@
 "use server";
 
-import { SHOW_DRAFT_READING_TOOLS } from "@/app/workspace-features";
 import { tryCleanupDeletedArticleImages } from "@/server/article-image-cleanup";
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
@@ -550,15 +549,11 @@ export async function updateLlmSettingsAction(formData: FormData) {
     baseUrl,
     model,
     contextWindowLimit: String(formData.get("contextWindowLimit") ?? ""),
-    ...(SHOW_DRAFT_READING_TOOLS ? {
-      askModel: String(formData.get("askModel") ?? ""),
-      askContextWindowLimit: String(formData.get("askContextWindowLimit") ?? "")
-    } : {}),
     systemLanguage,
     summaryLanguage,
     summaryConcurrency,
     apiKey
-  }, { probeAskModel: SHOW_DRAFT_READING_TOOLS });
+  });
 
   revalidatePath("/", "layout");
   redirect(savedLlmSettingsHref(returnTo, result.contextWindowError, settingsTab));

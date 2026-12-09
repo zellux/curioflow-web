@@ -1,6 +1,5 @@
 "use client";
 
-import { SHOW_DRAFT_READING_TOOLS } from "@/app/workspace-features";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getUiCopy,
@@ -64,98 +63,40 @@ const API_KEY_PLACEHOLDERS: Record<ProviderKey, string> = {
   local: "Optional for local endpoints"
 };
 
-const RECOMMENDED_MODELS: Record<ProviderKey, { ask: string; summary: string }> = {
-  meta: {
-    ask: "muse-spark-1.3",
-    summary: "muse-spark-1.3"
-  },
-  anthropic: {
-    ask: "claude-opus-5-5",
-    summary: "claude-sonnet-5-5"
-  },
-  openai: {
-    ask: "gpt-6.1-sol",
-    summary: "gpt-6-luna"
-  },
-  openrouter: {
-    ask: "z-ai/glm-5.3",
-    summary: "deepseek/deepseek-v4.1-flash"
-  },
-  local: {
-    ask: "openai/gpt-oss-120b",
-    summary: "llama3.1"
-  }
+// One model handles summaries, translations, briefings and Ask, so each provider recommends a fast, low-cost model.
+const RECOMMENDED_MODELS: Record<ProviderKey, string> = {
+  anthropic: "claude-haiku-5-5",
+  meta: "muse-spark-1.3",
+  openai: "gpt-6-luna",
+  openrouter: "deepseek/deepseek-v4.1-flash",
+  local: "qwen/qwen3-30b-a3b-2507"
 };
 
-const MODEL_SUGGESTIONS: Record<ProviderKey, { ask: Array<{ label: string; value: string }>; summary: Array<{ label: string; value: string }> }> = {
-  meta: {
-    summary: [
-      { label: "Muse Spark 1.3", value: "muse-spark-1.3" },
-      { label: "Muse Spark 1.3 Contributor", value: "muse-spark-1.3-contributor" }
-    ],
-    ask: [
-      { label: "Muse Spark 1.3", value: "muse-spark-1.3" },
-      { label: "Muse Spark 1.3 Contributor", value: "muse-spark-1.3-contributor" },
-      { label: "Muse Wonder 1.0", value: "muse-wonder-1.0" }
-    ]
-  },
-  anthropic: {
-    summary: [
-      { label: "Claude Sonnet 5.5", value: "claude-sonnet-5-5" },
-      { label: "Claude Haiku 5.5", value: "claude-haiku-5-5" },
-      { label: "Claude Opus 5.5", value: "claude-opus-5-5" }
-    ],
-    ask: [
-      { label: "Claude Opus 5.5", value: "claude-opus-5-5" },
-      { label: "Claude Sonnet 5.5", value: "claude-sonnet-5-5" },
-      { label: "Claude Fable 5.1", value: "claude-fable-5-1" },
-      { label: "Claude Haiku 5.5", value: "claude-haiku-5-5" }
-    ]
-  },
-  openai: {
-    summary: [
-      { label: "GPT-6 Luna", value: "gpt-6-luna" },
-      { label: "GPT-6.1 Sol", value: "gpt-6.1-sol" },
-      { label: "GPT-6 Astra", value: "gpt-6-astra" }
-    ],
-    ask: [
-      { label: "GPT-6.1 Sol", value: "gpt-6.1-sol" },
-      { label: "GPT-6 Astra", value: "gpt-6-astra" },
-      { label: "GPT-6 Luna", value: "gpt-6-luna" }
-    ]
-  },
-  openrouter: {
-    summary: [
-      { label: "DeepSeek V4.1 Flash", value: "deepseek/deepseek-v4.1-flash" },
-      { label: "GLM 5.3 Flash", value: "z-ai/glm-5.3-flash" },
-      { label: "MiMo V2.6 Flash", value: "xiaomi/mimo-v2.6-flash" },
-      { label: "MiniMax M3", value: "minimax/minimax-m3" },
-      { label: "Nemotron 3 Ultra · Free", value: "nvidia/nemotron-3-ultra-550b-a55b:free" }
-    ],
-    ask: [
-      { label: "GLM 5.3", value: "z-ai/glm-5.3" },
-      { label: "DeepSeek V4.1 Flash", value: "deepseek/deepseek-v4.1-flash" },
-      { label: "MiMo V2.6 Flash", value: "xiaomi/mimo-v2.6-flash" },
-      { label: "MiniMax M3", value: "minimax/minimax-m3" },
-      { label: "Nemotron 3 Ultra · Free", value: "nvidia/nemotron-3-ultra-550b-a55b:free" }
-    ]
-  },
-  local: {
-    summary: [
-      { label: "Qwen3 30B A3B", value: "qwen/qwen3-30b-a3b-2507" },
-      { label: "Llama 3.1", value: "llama3.1" },
-      { label: "Qwen 2.5", value: "qwen2.5" },
-      { label: "Mistral", value: "mistral" },
-      { label: "DeepSeek R1", value: "deepseek-r1" }
-    ],
-    ask: [
-      { label: "GPT OSS 120B", value: "openai/gpt-oss-120b" },
-      { label: "Qwen3 30B A3B", value: "qwen/qwen3-30b-a3b-2507" },
-      { label: "Qwen 2.5", value: "qwen2.5" },
-      { label: "DeepSeek R1", value: "deepseek-r1" },
-      { label: "Llama 3.1", value: "llama3.1" }
-    ]
-  }
+const MODEL_SUGGESTIONS: Record<ProviderKey, Array<{ label: string; value: string }>> = {
+  anthropic: [
+    { label: "Claude Haiku 5.5", value: "claude-haiku-5-5" },
+    { label: "Claude Sonnet 5.5", value: "claude-sonnet-5-5" },
+    { label: "Claude Opus 5.5", value: "claude-opus-5-5" }
+  ],
+  meta: [
+    { label: "Muse Spark 1.3", value: "muse-spark-1.3" },
+    { label: "Muse Spark 1.3 Contributor", value: "muse-spark-1.3-contributor" }
+  ],
+  openai: [
+    { label: "GPT-6 Luna", value: "gpt-6-luna" },
+    { label: "GPT-6.1 Terra", value: "gpt-6.1-terra" },
+    { label: "GPT-6.1 Sol", value: "gpt-6.1-sol" }
+  ],
+  openrouter: [
+    { label: "DeepSeek V4.1 Flash", value: "deepseek/deepseek-v4.1-flash" },
+    { label: "GLM 5.3 Flash", value: "z-ai/glm-5.3-flash" },
+    { label: "MiMo V2.6 Flash", value: "xiaomi/mimo-v2.6-flash" }
+  ],
+  local: [
+    { label: "Qwen3 30B A3B", value: "qwen/qwen3-30b-a3b-2507" },
+    { label: "GPT OSS 120B", value: "openai/gpt-oss-120b" },
+    { label: "Llama 3.1", value: "llama3.1" }
+  ]
 };
 
 function normalizeProvider(provider: string): ProviderKey {
@@ -228,10 +169,7 @@ function ContextWindowField({ name, value, onChange, capacity, locale }: {
 
 export function LlmSettingsFields({
   hasApiKey,
-  initialAskModel,
-  initialAskModelContextWindow,
   initialContextWindowLimit,
-  initialAskContextWindowLimit,
   initialBaseUrl,
   initialEnabled,
   initialModel,
@@ -246,10 +184,7 @@ export function LlmSettingsFields({
   onDirtyChange
 }: {
   hasApiKey: boolean;
-  initialAskModel: string;
-  initialAskModelContextWindow: number | null;
   initialContextWindowLimit: number | null;
-  initialAskContextWindowLimit: number | null;
   initialBaseUrl: string;
   initialEnabled: boolean;
   initialModel: string;
@@ -267,15 +202,12 @@ export function LlmSettingsFields({
   const [enabled, setEnabled] = useState(initialEnabled);
   const [provider, setProvider] = useState<ProviderKey>(() => normalizeProvider(initialProvider));
   const [model, setModel] = useState(initialModel);
-  const [askModel, setAskModel] = useState(initialAskModel);
   const [contextWindowLimit, setContextWindowLimit] = useState(initialContextWindowLimit?.toString() ?? "");
-  const [askContextWindowLimit, setAskContextWindowLimit] = useState(initialAskContextWindowLimit?.toString() ?? "");
   const selectModel = (value: string) => { if (value !== model) setContextWindowLimit(""); setModel(value); };
-  const selectAskModel = (value: string) => { if (value !== askModel) setAskContextWindowLimit(""); setAskModel(value); };
   const [baseUrl, setBaseUrl] = useState(initialBaseUrl || DEFAULT_BASE_URLS[normalizeProvider(initialProvider)]);
   const [apiKey, setApiKey] = useState("");
   const [systemLanguage, setSystemLanguage] = useState<SystemLanguage>(() => normalizeSystemLanguage(initialSystemLanguage));
-  const configuration = JSON.stringify([enabled, provider, baseUrl, model, SHOW_DRAFT_READING_TOOLS ? askModel : null, apiKey]);
+  const configuration = JSON.stringify([enabled, provider, baseUrl, model, apiKey]);
   const testController = useRef<AbortController | null>(null);
   const [testResult, setTestResult] = useState<LlmTestState & { configuration: string }>({ status: "idle", message: null, configuration });
   const changedMessage = pickLocale(locale, {
@@ -302,15 +234,12 @@ export function LlmSettingsFields({
   const dirty = enabled !== initialEnabled || provider !== normalizeProvider(initialProvider)
     || model !== initialModel
     || contextWindowLimit !== (initialContextWindowLimit?.toString() ?? "")
-    || (SHOW_DRAFT_READING_TOOLS && (
-      askModel !== initialAskModel || askContextWindowLimit !== (initialAskContextWindowLimit?.toString() ?? "")
-    ))
     || baseUrl !== (initialBaseUrl || DEFAULT_BASE_URLS[normalizeProvider(initialProvider)]) || apiKey !== ""
     || summaryConcurrency !== normalizeSummaryConcurrency(initialSummaryConcurrency)
     || summaryLanguage !== normalizeSummaryLanguage(initialSummaryLanguage)
     || systemLanguage !== normalizeSystemLanguage(initialSystemLanguage);
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
-  const recommendedModels = RECOMMENDED_MODELS[provider];
+  const recommendedModel = RECOMMENDED_MODELS[provider];
   const modelSuggestions = MODEL_SUGGESTIONS[provider];
   const isTesting = testState.status === "testing";
   const connectionMatchesDetectedContext = provider === normalizeProvider(initialProvider)
@@ -318,9 +247,6 @@ export function LlmSettingsFields({
     && apiKey === "";
   const displayedModelContextWindow = connectionMatchesDetectedContext && model === initialModel
     ? initialModelContextWindow
-    : null;
-  const displayedAskModelContextWindow = connectionMatchesDetectedContext && askModel === initialAskModel
-    ? initialAskModelContextWindow
     : null;
   const decrementSummaryConcurrency = () => setSummaryConcurrency((value) => normalizeSummaryConcurrency(value - 1));
   const incrementSummaryConcurrency = () => setSummaryConcurrency((value) => normalizeSummaryConcurrency(value + 1));
@@ -332,24 +258,19 @@ export function LlmSettingsFields({
     setTestResult({ status: "testing", message: copy.testRunning, configuration });
 
     try {
-      let lastResponse: string | undefined;
-      const models = SHOW_DRAFT_READING_TOOLS ? new Set([model, askModel]) : [model];
-      for (const candidateModel of models) {
-        const response = await fetch("/api/settings/llm/test", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ apiKey, baseUrl, model: candidateModel, provider }),
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)])
-        });
-        const body = (await response.json().catch(() => null)) as { error?: string; response?: string } | null;
+      const response = await fetch("/api/settings/llm/test", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ apiKey, baseUrl, model, provider }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)])
+      });
+      const body = (await response.json().catch(() => null)) as { error?: string; response?: string } | null;
 
-        if (!response.ok) {
-          throw new Error(`${candidateModel}: ${body?.error || copy.testFailed}`);
-        }
-        lastResponse = body?.response;
+      if (!response.ok) {
+        throw new Error(`${model}: ${body?.error || copy.testFailed}`);
       }
 
-      if (!controller.signal.aborted) setTestResult({ status: "success", message: lastResponse ? copy.testSucceededWithResponse(lastResponse) : copy.testSucceeded, configuration });
+      if (!controller.signal.aborted) setTestResult({ status: "success", message: body?.response ? copy.testSucceededWithResponse(body.response) : copy.testSucceeded, configuration });
     } catch (error) {
       if (!controller.signal.aborted) setTestResult({ status: "error", message: error instanceof Error ? error.message : copy.testFailed, configuration });
     }
@@ -439,9 +360,7 @@ export function LlmSettingsFields({
                     onChange={() => {
                       setProvider(providerOption.value);
                       setContextWindowLimit("");
-                      setAskContextWindowLimit("");
-                      setModel(RECOMMENDED_MODELS[providerOption.value].summary);
-                      setAskModel(RECOMMENDED_MODELS[providerOption.value].ask);
+                      setModel(RECOMMENDED_MODELS[providerOption.value]);
                       setBaseUrl(DEFAULT_BASE_URLS[providerOption.value]);
                     }}
                     type="radio"
@@ -453,13 +372,13 @@ export function LlmSettingsFields({
             </div>
           </div>
         <div className="settingsModelField">
-          <label htmlFor="summary-model">{copy.summaryModel}</label>
+          <label htmlFor="llm-model">{copy.llmModel}</label>
           <input
             autoComplete="off"
-            id="summary-model"
+            id="llm-model"
             name="model"
             onChange={(event) => selectModel(event.target.value)}
-            placeholder={recommendedModels.summary}
+            placeholder={recommendedModel}
             required
             spellCheck={false}
             value={model}
@@ -474,7 +393,7 @@ export function LlmSettingsFields({
           <ContextWindowField name="contextWindowLimit" value={contextWindowLimit} onChange={setContextWindowLimit}
             capacity={displayedModelContextWindow ?? modelContextWindowPreset(provider, model)} locale={locale} />
           <div aria-label={copy.availableModels} className="settingsModelSuggestions" role="group">
-            {modelSuggestions.summary.map((suggestion) => (
+            {modelSuggestions.map((suggestion) => (
               <button
                 aria-pressed={model === suggestion.value}
                 key={suggestion.value}
@@ -486,42 +405,6 @@ export function LlmSettingsFields({
             ))}
           </div>
         </div>
-        {SHOW_DRAFT_READING_TOOLS ? (
-          <div className="settingsModelField">
-            <label htmlFor="ask-model">{copy.askModel}</label>
-            <input
-              autoComplete="off"
-              id="ask-model"
-              name="askModel"
-              onChange={(event) => selectAskModel(event.target.value)}
-              placeholder={recommendedModels.ask}
-              required
-              spellCheck={false}
-              value={askModel}
-            />
-            <p className="settingsModelContextWindow">
-              {displayedAskModelContextWindow
-                ? copy.contextWindowDetected(numberFormatter.format(displayedAskModelContextWindow))
-                : modelContextWindowPreset(provider, askModel)
-                  ? copy.contextWindowPreset(numberFormatter.format(modelContextWindowPreset(provider, askModel)!))
-                  : copy.contextWindowUnknown}
-            </p>
-            <ContextWindowField name="askContextWindowLimit" value={askContextWindowLimit} onChange={setAskContextWindowLimit}
-              capacity={displayedAskModelContextWindow ?? modelContextWindowPreset(provider, askModel)} locale={locale} />
-            <div aria-label={copy.availableModels} className="settingsModelSuggestions" role="group">
-              {modelSuggestions.ask.map((suggestion) => (
-                <button
-                  aria-pressed={askModel === suggestion.value}
-                  key={suggestion.value}
-                  onClick={() => selectAskModel(suggestion.value)}
-                  type="button"
-                >
-                  {suggestion.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
         <label>
           <span>{copy.baseUrl}</span>
           <input

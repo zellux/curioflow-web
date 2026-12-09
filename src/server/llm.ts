@@ -5,7 +5,7 @@ const MAX_LLM_RESPONSE_BYTES = 2 * 1024 * 1024;
 // Reasoning models count internal thinking toward the completion limit.
 const REASONING_TOKEN_RESERVE = 4_096;
 
-const ANTHROPIC_ADAPTIVE_THINKING_RE = /^claude-(?:(?:opus|sonnet|haiku)-5-5|fable-5-1)(?:-|$)/;
+const ANTHROPIC_ADAPTIVE_THINKING_RE = /^claude-(?:(?:opus|sonnet|haiku)-5-5|fable-5-[12])(?:-|$)/;
 const ANTHROPIC_BETWEEN_TOOLS_ONLY_RE = /^claude-sonnet-5-5(?:-|$)/;
 const OPENAI_GPT6_RE = /^gpt-6(?:[.-]|$)/;
 const OPENAI_GPT6_SUPPORTS_NONE_RE = /^gpt-6-luna(?:-|$)/;
