@@ -34,6 +34,7 @@ import { FeedAutoSaveToggle } from "@/app/feed-auto-save-toggle";
 import { ManageFoldersButton, MoveFeedToFolderButton } from "@/app/feed-folder-controls";
 import { sortedFolderNames } from "@/app/feed-folders";
 import { FeedItemCard, PaginationControls } from "@/app/feed-item-card";
+import { RetryFailedFeedButton } from "@/app/retry-failed-feed-button";
 import { readerRevision } from "@/server/reader-revision";
 import { ReaderStatusRefresh } from "@/app/reader-status-refresh";
 import { snippetReadingLanguage } from "@/app/reader-language";
@@ -386,6 +387,7 @@ function LibraryView({
               label={pickLocale(locale, { en: "Source options", "zh-Hans": "订阅源选项", "zh-Hant": "訂閱來源選項", ja: "ソースのオプション", ko: "소스 옵션" })}
             >
               {markRead ? <MarkStreamReadButton className="readerMoreItem" {...markRead} /> : null}
+              {isFeedPage ? <RetryFailedFeedButton locale={locale} sourceId={activeSource.id} /> : null}
               {isFeedPage ? (
                 <FeedAutoSaveToggle
                   enabled={activeSource.autoSaveToLibrary}

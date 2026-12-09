@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { saveUrlToCurrentLibrary } from "@/server/ingest/url";
 import { addRssSourceToCurrentLibrary } from "@/server/ingest/rss";
-import { refetchArticleItemContent } from "@/server/ingest/articles";
+import { refetchArticleItemContent, refetchFailedSourceArticles } from "@/server/ingest/articles";
 import { importOpmlFeeds } from "@/server/ingest/opml";
 import { askLibrary, deleteChatThread } from "@/server/chat";
 import { enqueueArticleSummaryGeneration, enqueueFailedArticleSummaryRetries, regenerateArticleSummary } from "@/server/summaries";
@@ -273,6 +273,15 @@ export async function markSourceStreamReadAction(formData: FormData) {
     return;
   }
   revalidatePath("/", "layout");
+}
+
+/** Re-queue one feed's articles whose full text could not be retrieved; returns how many were queued. */
+export async function retryFailedSourceArticlesAction(sourceId: string) {
+  if (!sourceId) return 0;
+  const library = await getCurrentLibrary();
+  const queued = await refetchFailedSourceArticles({ libraryId: library.id, sourceId });
+  if (queued) revalidatePath("/", "layout");
+  return queued;
 }
 
 export async function retryFailedArticleSummariesAction() {

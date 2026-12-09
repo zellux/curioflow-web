@@ -1166,7 +1166,8 @@ async function retryFailedArticleWithFeedContent(
   await enqueueArticleIngestJob(input, { itemId: item.id, contentObjectId, normalizedUrl, shouldGenerateSummary });
 }
 
-export async function refetchArticleItemContent(input: { libraryId: string; itemId: string }) {
+export async function refetchArticleItemContent(input: { libraryId: string; itemId: string; lane?: BackgroundExecutionLane }) {
+  const lane = input.lane ?? "interactive";
   const item = await prisma.item.findFirst({
     where: {
       id: input.itemId,
@@ -1219,7 +1220,7 @@ export async function refetchArticleItemContent(input: { libraryId: string; item
         itemId: item.id,
         url: normalizedUrl
       }),
-      payloadJson: JSON.stringify({ interactive: true, url: normalizedUrl, itemId: item.id })
+      payloadJson: JSON.stringify({ interactive: lane === "interactive", url: normalizedUrl, itemId: item.id })
     }
   });
 
@@ -1242,10 +1243,47 @@ export async function refetchArticleItemContent(input: { libraryId: string; item
     })
   ]);
 
-  startArticleJob(job.id, input.libraryId, processArticleRefetchJob, "interactive");
+  startArticleJob(job.id, input.libraryId, processArticleRefetchJob, lane);
 
   return prisma.item.findUniqueOrThrow({
     where: { id: item.id },
     include: { document: true }
   });
+}
+
+export const FAILED_SOURCE_RETRY_LIMIT = 100;
+
+/**
+ * Re-queue every article in one feed whose full text could not be retrieved (the same
+ * condition as isArticleFetchError). Runs on the default lane so a large batch waits behind
+ * interactive saves; outbound-http still limits concurrent requests per host.
+ */
+export async function refetchFailedSourceArticles(input: { libraryId: string; sourceId: string }) {
+  const items = await prisma.item.findMany({
+    where: {
+      libraryId: input.libraryId,
+      deletedAt: null,
+      type: "article",
+      status: { not: "pending" },
+      sourceEntries: { some: { sourceId: input.sourceId } },
+      OR: [
+        { status: "failed", documentId: null },
+        { document: { parserVersion: "mock-url-v1" } }
+      ]
+    },
+    select: { id: true },
+    orderBy: { feedAt: "desc" },
+    take: FAILED_SOURCE_RETRY_LIMIT
+  });
+
+  let queued = 0;
+  for (const item of items) {
+    try {
+      await refetchArticleItemContent({ libraryId: input.libraryId, itemId: item.id, lane: "default" });
+      queued++;
+    } catch (error) {
+      console.warn("Curioflow could not queue article retry", item.id, error);
+    }
+  }
+  return queued;
 }
