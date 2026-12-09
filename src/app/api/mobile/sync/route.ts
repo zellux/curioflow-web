@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       theme?: string;
       font?: string;
       colorMode?: string;
+      colorScheme?: string;
       fontScale?: number;
     };
   } | null;

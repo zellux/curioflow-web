@@ -18,6 +18,7 @@
       "theme": "broadsheet",
       "font": "serif",
       "colorMode": "bright",
+      "colorScheme": "bright",
       "fontScale": 1
     },
     "llm": null

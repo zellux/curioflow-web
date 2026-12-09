@@ -1,4 +1,5 @@
 import { tryCleanupDeletedArticleImages } from "@/server/article-image-cleanup";
+import { colorSettings, resolveColorSchemeUpdate } from "@/server/reading-color-scheme";
 import { articleImageSigningKey, signedArticleImageUrl } from "@/server/article-image-access";
 import { Prisma } from "@prisma/client";
 import { AuthRequiredError, getAuthenticatedUser, manualUrlSourceId } from "@/server/auth";
@@ -26,7 +27,6 @@ const MAX_SYNC_LIMIT = 250;
 const yieldToEventLoop = () => new Promise<void>((resolve) => setImmediate(resolve));
 const READING_THEMES = new Set(["broadsheet", "journal", "quiet"]);
 const READING_FONTS = new Set(["serif", "sans", "brush"]);
-const COLOR_MODES = new Set(["bright", "dark"]);
 const DEFAULT_READING_SETTINGS = {
   theme: "broadsheet",
   font: "serif",
@@ -40,6 +40,7 @@ type MobileReadingSettingsUpdate = {
   theme?: string;
   font?: string;
   colorMode?: string;
+  colorScheme?: string;
   fontScale?: number;
 };
 
@@ -86,9 +87,7 @@ function normalizeReadingFont(value: string | null | undefined, legacyTheme?: st
   return fontForLegacyTheme(legacyTheme);
 }
 
-function normalizeColorMode(value: string | null | undefined) {
-  return value && COLOR_MODES.has(value) ? value : DEFAULT_READING_SETTINGS.colorMode;
-}
+
 
 function normalizeFontScale(value: number | null | undefined) {
   if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_READING_SETTINGS.fontScale;
@@ -192,22 +191,23 @@ async function getReadingSettingsForAccount(accountId: string) {
   return {
     theme: legacyThemeForFont(font),
     font,
-    colorMode: normalizeColorMode(preference?.colorMode),
+    ...colorSettings(preference?.colorMode),
     fontScale: normalizeFontScale(preference?.fontScale)
   };
 }
 
+
 async function upsertReadingSettingsForAccount(accountId: string, update: MobileReadingSettingsUpdate) {
   const font = (update.font || update.theme) ? normalizeReadingFont(update.font, update.theme) : undefined;
-  const colorMode = update.colorMode ? normalizeColorMode(update.colorMode) : undefined;
   const theme = update.theme ? normalizeReadingTheme(update.theme) : font ? legacyThemeForFont(font) : undefined;
   const fontScale = typeof update.fontScale === "number" ? normalizeFontScale(update.fontScale) : undefined;
 
-  if (!theme && !font && !colorMode && fontScale === undefined) {
+  if (!theme && !font && !update.colorMode && !update.colorScheme && fontScale === undefined) {
     return getReadingSettingsForAccount(accountId);
   }
 
   const existing = await getReadingSettingsForAccount(accountId);
+  const colorMode = resolveColorSchemeUpdate(existing.colorScheme, update);
 
   const preference = await prisma.readingPreference.upsert({
     where: { accountId },
@@ -221,7 +221,7 @@ async function upsertReadingSettingsForAccount(accountId: string, update: Mobile
       accountId,
       theme: theme ?? existing.theme,
       font: font ?? existing.font,
-      colorMode: colorMode ?? existing.colorMode,
+      colorMode: colorMode ?? existing.colorScheme,
       fontScale: fontScale ?? existing.fontScale
     }
   });
@@ -231,7 +231,7 @@ async function upsertReadingSettingsForAccount(accountId: string, update: Mobile
   return {
     theme: legacyThemeForFont(normalizedFont),
     font: normalizedFont,
-    colorMode: normalizeColorMode(preference.colorMode),
+    ...colorSettings(preference.colorMode),
     fontScale: normalizeFontScale(preference.fontScale)
   };
 }
