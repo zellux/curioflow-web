@@ -37,10 +37,10 @@ const LANGUAGE_OPTIONS: LanguageOption[] = SYSTEM_LANGUAGES.map((value) => ({
 }));
 
 const PROVIDERS: Array<{ value: ProviderKey; label: string }> = [
-  { value: "anthropic", label: "Anthropic" },
-  { value: "openai", label: "OpenAI" },
-  { value: "meta", label: "Meta API" },
   { value: "openrouter", label: "OpenRouter" },
+  { value: "openai", label: "OpenAI" },
+  { value: "anthropic", label: "Anthropic" },
+  { value: "meta", label: "Meta API" },
   { value: "local", label: "Local / Ollama" }
 ];
 
@@ -90,7 +90,8 @@ const MODEL_SUGGESTIONS: Record<ProviderKey, Array<{ label: string; value: strin
   openrouter: [
     { label: "DeepSeek V4.1 Flash", value: "deepseek/deepseek-v4.1-flash" },
     { label: "GLM 5.3 Flash", value: "z-ai/glm-5.3-flash" },
-    { label: "MiMo V2.6 Flash", value: "xiaomi/mimo-v2.6-flash" }
+    { label: "MiMo V2.6 Flash", value: "xiaomi/mimo-v2.6-flash" },
+    { label: "Muse Ember", value: "meta/muse-ember" }
   ],
   local: [
     { label: "Qwen3 30B A3B", value: "qwen/qwen3-30b-a3b-2507" },
@@ -381,15 +382,6 @@ export function LlmSettingsFields({
             spellCheck={false}
             value={model}
           />
-          <p className="settingsModelContextWindow">
-            {displayedModelContextWindow
-              ? copy.contextWindowDetected(numberFormatter.format(displayedModelContextWindow))
-              : modelContextWindowPreset(provider, model)
-                ? copy.contextWindowPreset(numberFormatter.format(modelContextWindowPreset(provider, model)!))
-                : copy.contextWindowUnknown}
-          </p>
-          <ContextWindowField name="contextWindowLimit" value={contextWindowLimit} onChange={setContextWindowLimit}
-            capacity={displayedModelContextWindow ?? modelContextWindowPreset(provider, model)} locale={locale} />
           <div aria-label={copy.availableModels} className="settingsModelSuggestions" role="group">
             {modelSuggestions.map((suggestion) => (
               <button
@@ -402,6 +394,15 @@ export function LlmSettingsFields({
               </button>
             ))}
           </div>
+          <p className="settingsModelContextWindow">
+            {displayedModelContextWindow
+              ? copy.contextWindowDetected(numberFormatter.format(displayedModelContextWindow))
+              : modelContextWindowPreset(provider, model)
+                ? copy.contextWindowPreset(numberFormatter.format(modelContextWindowPreset(provider, model)!))
+                : copy.contextWindowUnknown}
+          </p>
+          <ContextWindowField name="contextWindowLimit" value={contextWindowLimit} onChange={setContextWindowLimit}
+            capacity={displayedModelContextWindow ?? modelContextWindowPreset(provider, model)} locale={locale} />
         </div>
         <label>
           <span>{copy.baseUrl}</span>

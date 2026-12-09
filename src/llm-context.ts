@@ -21,6 +21,7 @@ export function modelContextWindowPreset(provider: string, model: string): numbe
       "z-ai/glm-5.3-flash": 1_048_576,
       "deepseek/deepseek-v4.1-flash": 1_048_576,
       "xiaomi/mimo-v2.6-flash": 1_048_576,
+      "meta/muse-ember": 1_048_576,
       "minimax/minimax-m3": 524_288,
       "nvidia/nemotron-3-ultra-550b-a55b:free": 1_000_000,
       "openai/gpt-oss-120b": 131_072
