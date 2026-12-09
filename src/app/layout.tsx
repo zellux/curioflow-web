@@ -23,6 +23,7 @@ import "./source-dialog.css";
 import "./shared-ui.css";
 import "./globals.css";
 import "./public-pages.css";
+import "./reader-print.css";
 
 const appTitle = process.env.NODE_ENV === "development" ? "Curioflow · Dev" : "Curioflow";
 const sidebarSourceSectionPreferenceScript = `(() => {

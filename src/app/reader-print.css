@@ -1,0 +1,100 @@
+/* Print / Save as PDF from the reader: keep only the article on white paper. */
+@media print {
+  /* Paper is always light, even when the app is in Dark or System-dark mode. */
+  :root,
+  .color-dark,
+  .color-system {
+    color-scheme: light;
+    --paper: #fff;
+    --surface: #fff;
+    --ink: #1c1714;
+    --ink2: #524c42;
+    --ink3: #6e665a;
+    --line: #e2dbcb;
+    --accent: #b23a2e;
+    --accent-soft: #f0e2dc;
+    --hl-yellow: #f3d27a;
+    --hl-green: #a9d4b2;
+    --hl-blue: #a9c8ec;
+    --hl-red: #eba9a2;
+  }
+
+  @page {
+    margin: 18mm 16mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* On reader pages, hide everything that is not the article or one of its ancestors
+     (sidebar, mobile top bar, dialogs, toasts). Other pages print as before. */
+  body:has(.readerView) :not(:has(.readerView)):not(.readerView):not(.readerView *) {
+    display: none !important;
+  }
+
+  /* Let the shell flow onto multiple pages instead of clipping to one scroll viewport. */
+  body:has(.readerView) :has(.readerView) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    background: #fff !important;
+  }
+
+  .readerView {
+    /* Keep highlight colors and list markers drawn as backgrounds. */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Interactive reader chrome. */
+  .readerView .readerToolbarAnchor,
+  .readerView .readerToolbar,
+  .readerView .readerToc,
+  .readerView .readerSubheadActions,
+  .readerView .readerMeta button,
+  .readerView .summarySkip,
+  .readerView .summaryRegenerateForm,
+  .readerView .originButton,
+  .readerView .relatedBlock,
+  .readerView .readerNext,
+  .readerView .readerFetchActions,
+  .readerView .refetchNotice {
+    display: none !important;
+  }
+
+  .readerView .readerSummaryCard {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  .readerView h1,
+  .readerView h2,
+  .readerView h3 {
+    break-after: avoid;
+  }
+
+  .readerView img,
+  .readerView figure,
+  .readerView pre,
+  .readerView blockquote,
+  .readerView table {
+    break-inside: avoid;
+    max-width: 100% !important;
+  }
+
+  .readerView pre {
+    white-space: pre-wrap !important;
+  }
+}
