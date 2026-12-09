@@ -27,7 +27,6 @@ import {
 } from "@/app/item-display";
 import { ArchiveIcon, BookmarkIcon, ExternalLinkIcon, TrashIcon, UnarchiveIcon, WarningTriangleIcon } from "@/app/item-icons";
 import { ReaderFocusToggle } from "@/app/reader-focus-toggle";
-import { ReaderPrintButton } from "@/app/reader-print-button";
 import { ReaderHighlighter } from "@/app/reader-highlighter";
 import { ReaderKeyboardNavigation } from "@/app/reader-keyboard-navigation";
 import { ReaderMoreMenu } from "@/app/reader-more-menu";
@@ -346,7 +345,6 @@ export async function ReaderView({
           {!hasFetchError && !isFetching ? <ReaderReturnToTopButton locale={locale} targetId={readerBodyId} /> : null}
           {canTranslate ? <ReaderTranslationButton variant="menu" /> : null}
           <ReaderFocusToggle locale={locale} variant="menu" />
-          {!hasFetchError && !isFetching ? <ReaderPrintButton locale={locale} /> : null}
           <div className="readerMoreDivider" role="separator" />
           <ResetReadingButton itemId={item.id} locale={locale} />
           {item.type === "article" && item.url ? (

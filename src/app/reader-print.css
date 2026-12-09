@@ -1,4 +1,4 @@
-/* Print / Save as PDF from the reader: keep only the article on white paper. */
+/* Browser print (Cmd/Ctrl+P, incl. Save as PDF) on the reader: keep only the article on white paper. */
 @media print {
   /* Paper is always light, even when the app is in Dark or System-dark mode. */
   :root,
@@ -72,6 +72,31 @@
   .readerView .readerFetchActions,
   .readerView .refetchNotice {
     display: none !important;
+  }
+
+  /* Highlights keep their full color on paper, even when Dark mode mutes custom colors. */
+  .readerView .readerSavedHighlight:not([data-highlight-color]) {
+    background: var(--hl-custom, var(--hl-yellow)) !important;
+  }
+
+  .readerView .readerSavedHighlight:has(+ .readerNoteMarker) {
+    border-bottom: 0;
+  }
+
+  /* Notes print inline after their highlight; the on-screen "*" marker is replaced. */
+  .readerView .readerNoteMarker {
+    font-size: 0;
+    vertical-align: baseline;
+    padding: 0;
+  }
+
+  .readerView .readerNoteMarker[data-print-note]::after {
+    content: "✎ " attr(data-print-note);
+    margin: 0 2px 0 6px;
+    border-left: 2px solid var(--accent);
+    padding: 0 0 0 6px;
+    color: var(--ink2);
+    font: italic 400 9.5pt/1.5 var(--ui);
   }
 
   .readerView .readerSummaryCard {

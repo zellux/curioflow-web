@@ -165,6 +165,9 @@ function highlightFirstMatch(root: HTMLElement, annotation: ViewAnnotation, onOp
       noteMarker.dataset.annotationNote = annotation.id;
       noteMarker.className = "readerNoteMarker";
       noteMarker.textContent = "*";
+      // Shown inline only when printing (reader-print.css); an attribute rather than a text
+      // node keeps the note out of quote matching, selection, and translation.
+      noteMarker.dataset.printNote = annotation.note;
       noteMarker.addEventListener("click", (event) => {
         event.stopPropagation();
         onOpen(annotation.id);
