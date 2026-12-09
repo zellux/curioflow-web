@@ -300,7 +300,8 @@ html[data-sidebar-source-section]:not([data-sidebar-source-section="newsletters"
   gap: 1px;
   min-width: 0;
   max-width: 100%;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden would turn overflow-y into auto and add a stray scrollbar. */
+  overflow-x: clip;
 }
 
 .feedCategory {
@@ -701,15 +702,10 @@ html[data-sidebar-source-section]:not([data-sidebar-source-section="newsletters"
   }
 }
 
-/* Keep sibling source entrances reachable while using available vertical space. */
+/* Source sections intentionally do not scroll on their own: the outer .sidebarScroll is
+   the single scroll container, so nested scrollbars never stack up. */
 .sourceSectionBody {
-  max-height: max(220px, calc(100dvh - 440px));
-  overflow-y: auto;
-  overscroll-behavior: auto;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink3) 45%, transparent) transparent;
   padding-bottom: 14px;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
 }
 
 .sidebarDebugButton {
