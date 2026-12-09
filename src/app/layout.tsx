@@ -49,7 +49,7 @@ function normalizeReadingFont(value: string | undefined) {
 }
 
 function normalizeColorMode(value: string | undefined) {
-  return value === "dark" || value === "system" ? value : "bright";
+  return value === "white" || value === "dark" || value === "black" || value === "system" ? value : "bright";
 }
 
 function normalizeReadingWidth(value: string | undefined) {
@@ -80,7 +80,9 @@ export default async function RootLayout({
   const htmlClassName = [
     font === "sans" ? "font-sans" : null,
     font === "brush" ? "font-brush" : null,
-    colorMode === "dark" ? "color-dark" : null,
+    colorMode === "dark" || colorMode === "black" ? "color-dark" : null,
+    colorMode === "white" ? "color-white" : null,
+    colorMode === "black" ? "color-black" : null,
     colorMode === "system" ? "color-system" : null,
     readingWidth !== "medium" ? `reading-width-${readingWidth}` : null
   ].filter(Boolean).join(" ");

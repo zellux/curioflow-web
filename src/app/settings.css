@@ -144,7 +144,7 @@
 
 .colorModeGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: 10px;
 }
 
@@ -255,6 +255,22 @@
   --mode-surface: #2e2820;
   --mode-ink: #ede6d9;
   --mode-line: #413a2e;
+  --mode-accent: #e0895f;
+}
+
+.colorModeCard--white {
+  --mode-paper: #ffffff;
+  --mode-surface: #f7f7f6;
+  --mode-ink: #1a1a1a;
+  --mode-line: #e4e4e2;
+  --mode-accent: #b23a2e;
+}
+
+.colorModeCard--black {
+  --mode-paper: #000000;
+  --mode-surface: #121212;
+  --mode-ink: #e8e6e3;
+  --mode-line: #2a2a2a;
   --mode-accent: #e0895f;
 }
 

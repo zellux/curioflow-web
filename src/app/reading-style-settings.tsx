@@ -53,29 +53,39 @@ const FONT_COPY: Record<SystemLanguage, Record<ReadingFont, { label: string; des
 
 const COLOR_COPY: Record<SystemLanguage, Record<ColorMode, { label: string; description: string }>> = {
   en: {
-    bright: { label: "Bright", description: "Warm, light paper" },
+    bright: { label: "Paper", description: "Warm, light paper" },
+    white: { label: "White", description: "Clean, neutral white" },
     dark: { label: "Dark", description: "Low-glare, night reading" },
-    system: { label: "System", description: "Follow your device setting" }
+    black: { label: "Black", description: "True black, for OLED screens" },
+    system: { label: "System", description: "Paper by day, Dark by night" }
   },
   "zh-Hans": {
-    bright: { label: "明亮", description: "温暖的浅色纸张" },
+    bright: { label: "纸张", description: "温暖的浅色纸张" },
+    white: { label: "白色", description: "干净的中性白" },
     dark: { label: "深色", description: "低眩光夜间阅读" },
-    system: { label: "跟随系统", description: "随设备外观自动切换" }
+    black: { label: "纯黑", description: "纯黑背景，适合 OLED 屏幕" },
+    system: { label: "跟随系统", description: "白天纸张，夜间深色" }
   },
   "zh-Hant": {
-    bright: { label: "明亮", description: "溫暖的淺色紙張" },
+    bright: { label: "紙張", description: "溫暖的淺色紙張" },
+    white: { label: "白色", description: "乾淨的中性白" },
     dark: { label: "深色", description: "低眩光夜間閱讀" },
-    system: { label: "跟隨系統", description: "隨裝置外觀自動切換" }
+    black: { label: "純黑", description: "純黑背景，適合 OLED 螢幕" },
+    system: { label: "跟隨系統", description: "白天紙張，夜間深色" }
   },
   ja: {
-    bright: { label: "ライト", description: "温かみのある明るい紙面" },
+    bright: { label: "ペーパー", description: "温かみのある明るい紙面" },
+    white: { label: "ホワイト", description: "すっきりとしたニュートラルな白" },
     dark: { label: "ダーク", description: "目に優しい夜間向け配色" },
-    system: { label: "システム", description: "デバイスの設定に合わせる" }
+    black: { label: "ブラック", description: "OLED 向けの完全な黒" },
+    system: { label: "システム", description: "昼はペーパー、夜はダーク" }
   },
   ko: {
-    bright: { label: "밝게", description: "따뜻하고 밝은 종이 톤" },
+    bright: { label: "종이", description: "따뜻하고 밝은 종이 톤" },
+    white: { label: "흰색", description: "깔끔한 중립 흰색" },
     dark: { label: "어둡게", description: "눈부심이 적은 야간 읽기" },
-    system: { label: "시스템", description: "기기 설정에 따라 자동 전환" }
+    black: { label: "검정", description: "OLED 화면용 완전한 검정" },
+    system: { label: "시스템", description: "낮에는 종이, 밤에는 어둡게" }
   }
 };
 
@@ -116,7 +126,7 @@ const SECTION_COPY: Record<SystemLanguage, {
   widthLabel: string;
 }> = {
   en: {
-    colorIntro: "Bright for daylight reading, Dark for low-glare and night, or follow your device.",
+    colorIntro: "Two light and two dark backgrounds, or follow your device.",
     colorLabel: "Color",
     fontIntro: "Sets the typography used across Library and Reader.",
     fontLabel: "Font",
@@ -124,7 +134,7 @@ const SECTION_COPY: Record<SystemLanguage, {
     widthLabel: "Reading width"
   },
   "zh-Hans": {
-    colorIntro: "明亮适合日间阅读，深色适合低眩光和夜间阅读，也可跟随系统。",
+    colorIntro: "两种浅色、两种深色背景，也可跟随系统。",
     colorLabel: "颜色",
     fontIntro: "设置资料库和阅读器使用的字体。",
     fontLabel: "字体",
@@ -132,7 +142,7 @@ const SECTION_COPY: Record<SystemLanguage, {
     widthLabel: "阅读宽度"
   },
   "zh-Hant": {
-    colorIntro: "明亮適合日間閱讀，深色適合低眩光與夜間閱讀，也可跟隨系統。",
+    colorIntro: "兩種淺色、兩種深色背景，也可跟隨系統。",
     colorLabel: "顏色",
     fontIntro: "設定資料庫與閱讀器使用的字型。",
     fontLabel: "字型",
@@ -140,7 +150,7 @@ const SECTION_COPY: Record<SystemLanguage, {
     widthLabel: "閱讀寬度"
   },
   ja: {
-    colorIntro: "日中はライト、夜間はダーク、またはデバイスの外観設定に合わせられます。",
+    colorIntro: "明るい背景 2 種と暗い背景 2 種から選ぶか、デバイスの設定に合わせられます。",
     colorLabel: "カラー",
     fontIntro: "ライブラリとリーダーで使用する書体を設定します。",
     fontLabel: "フォント",
@@ -148,7 +158,7 @@ const SECTION_COPY: Record<SystemLanguage, {
     widthLabel: "本文の幅"
   },
   ko: {
-    colorIntro: "주간에는 밝게, 야간에는 눈부심이 적은 어둡게, 또는 기기 설정을 따를 수 있습니다.",
+    colorIntro: "밝은 배경 두 가지와 어두운 배경 두 가지 중에서 고르거나 기기 설정을 따를 수 있습니다.",
     colorLabel: "색상",
     fontIntro: "라이브러리와 리더에서 사용할 글꼴을 설정합니다.",
     fontLabel: "글꼴",

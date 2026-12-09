@@ -113,7 +113,7 @@ function normalizeReadingFont(value: string | undefined): ReadingStyleInitialSta
 }
 
 function normalizeColorMode(value: string | undefined): ReadingStyleInitialState["colorMode"] {
-  return value === "dark" || value === "system" ? value : "bright";
+  return value === "white" || value === "dark" || value === "black" || value === "system" ? value : "bright";
 }
 
 function normalizeReadingWidth(value: string | undefined): ReadingStyleInitialState["width"] {

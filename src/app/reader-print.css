@@ -3,6 +3,8 @@
   /* Paper is always light, even when the app is in Dark or System-dark mode. */
   :root,
   .color-dark,
+  .color-dark.color-black,
+  .color-white,
   .color-system {
     color-scheme: light;
     --paper: #fff;

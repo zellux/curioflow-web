@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { ensureReadingFontStylesheets } from "@/app/reading-fonts";
 
 export type ReadingFont = "serif" | "sans" | "brush";
-export type ColorMode = "bright" | "dark" | "system";
+// "bright" is shown as "Paper" (kept as the stored key so existing cookies keep working).
+export type ColorMode = "bright" | "white" | "dark" | "black" | "system";
 export type ReadingWidth = "narrow" | "medium" | "wide";
 
 const FONT_STORAGE_KEY = "curioflow-reading-font";
@@ -13,7 +14,7 @@ const READING_WIDTH_STORAGE_KEY = "curioflow-reading-width";
 const LEGACY_THEME_STORAGE_KEY = "curioflow-reading-theme";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 const FONT_CLASSES = ["font-sans", "font-brush"];
-const COLOR_MODE_CLASSES = ["color-dark", "color-system"];
+const COLOR_MODE_CLASSES = ["color-dark", "color-system", "color-white", "color-black"];
 const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 const READING_WIDTH_CLASSES = ["reading-width-narrow", "reading-width-wide"];
 
@@ -48,9 +49,11 @@ export const COLOR_MODES: Array<{
   label: string;
   description: string;
 }> = [
-  { key: "bright", label: "Bright", description: "Warm, light paper" },
+  { key: "bright", label: "Paper", description: "Warm, light paper" },
+  { key: "white", label: "White", description: "Clean, neutral white" },
   { key: "dark", label: "Dark", description: "Low-glare, night reading" },
-  { key: "system", label: "System", description: "Follow your device setting" }
+  { key: "black", label: "Black", description: "True black, for OLED screens" },
+  { key: "system", label: "System", description: "Paper by day, Dark by night" }
 ];
 
 export const READING_WIDTHS: Array<{ key: ReadingWidth }> = [
@@ -66,7 +69,7 @@ function normalizeReadingFont(value: string | null | undefined): ReadingFont {
 }
 
 export function normalizeColorMode(value: string | null | undefined): ColorMode {
-  return value === "dark" || value === "system" ? value : "bright";
+  return value === "white" || value === "dark" || value === "black" || value === "system" ? value : "bright";
 }
 
 function normalizeReadingWidth(value: string | null | undefined): ReadingWidth {
@@ -90,7 +93,8 @@ export function applyReadingFont(font: ReadingFont) {
 }
 
 export function applyColorMode(mode: ColorMode) {
-  const isDark = mode === "dark" || (mode === "system" && window.matchMedia(DARK_SCHEME_QUERY).matches);
+  // Black keeps .color-dark so every dark-mode rule applies; .color-black only swaps tokens.
+  const isDark = mode === "dark" || mode === "black" || (mode === "system" && window.matchMedia(DARK_SCHEME_QUERY).matches);
   document.documentElement.classList.remove(...COLOR_MODE_CLASSES);
   document.body.classList.remove(...COLOR_MODE_CLASSES);
   if (mode === "system") {
@@ -99,6 +103,10 @@ export function applyColorMode(mode: ColorMode) {
   if (isDark) {
     document.documentElement.classList.add("color-dark");
     document.body.classList.add("color-dark");
+  }
+  if (mode === "white" || mode === "black") {
+    document.documentElement.classList.add(`color-${mode}`);
+    document.body.classList.add(`color-${mode}`);
   }
   document.documentElement.dataset.colorMode = mode;
 }

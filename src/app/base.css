@@ -118,6 +118,34 @@
   --brand-mark-filter: brightness(0) saturate(100%) invert(91%) sepia(8%) saturate(384%) hue-rotate(349deg) brightness(104%) contrast(89%);
 }
 
+/* White: Paper's layout with neutral, untinted neutrals for readers who dislike the tan. */
+.color-white {
+  color-scheme: light;
+  --paper: #ffffff;
+  --surface: #f7f7f6;
+  --ink: #1a1a1a;
+  --ink2: #4a4a48;
+  --ink3: #6b6b68;
+  --line: #e4e4e2;
+  --accent-soft: #f5e4e1;
+  --brand-ink: #1a1a1a;
+}
+
+/* Black: always paired with .color-dark (so dark-specific rules still apply); swaps to true black. */
+.color-dark.color-black {
+  --paper: #000000;
+  --surface: #121212;
+  --ink: #e8e6e3;
+  --ink2: #a9a6a1;
+  --ink3: #8c8984;
+  --line: #2a2a2a;
+  --accent-soft: #2b1d15;
+  --on-accent: #000000;
+  --on-danger: #000000;
+  --popover-bg: #1c1c1c;
+  --brand-ink: #e8e6e3;
+}
+
 /* "System" mode resolves on first paint, before ThemeController adds .color-dark. */
 @media (prefers-color-scheme: dark) {
   .color-system {
