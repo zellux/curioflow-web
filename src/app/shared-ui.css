@@ -247,3 +247,27 @@
     justify-content: space-between;
   }
 }
+
+.streamFooterActions {
+  display: flex;
+  justify-content: center;
+  padding: 28px 0 8px;
+}
+
+.streamFooterButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  padding: 8px 14px;
+  color: var(--ink2);
+  font: 600 var(--fs-ui)/1.2 var(--ui);
+  cursor: pointer;
+}
+
+.streamFooterButton:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}

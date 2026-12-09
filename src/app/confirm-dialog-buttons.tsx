@@ -391,20 +391,26 @@ const MARK_READ_COPY: Record<SystemLanguage, {
   }
 };
 
+export type MarkStreamReadProps = {
+  locale?: SystemLanguage;
+  scopeName: string;
+  sourceId?: string;
+  sourceType?: "rss" | "newsletter";
+  unreadCount: number;
+};
+
 export function MarkStreamReadButton({
   className,
   locale = "en",
   scopeName,
   sourceId,
   sourceType,
-  unreadCount
-}: {
+  unreadCount,
+  variant = "menu"
+}: MarkStreamReadProps & {
   className: string;
-  locale?: SystemLanguage;
-  scopeName: string;
-  sourceId?: string;
-  sourceType?: "rss" | "newsletter";
-  unreadCount: number;
+  /** "menu" renders a menu item for ReaderMoreMenu; "inline" a standalone button (list footer). */
+  variant?: "menu" | "inline";
 }) {
   const copy = pickLocale(locale, MARK_READ_COPY);
   const cancel = pickLocale(locale, COPY).cancel;
@@ -412,7 +418,8 @@ export function MarkStreamReadButton({
 
   return (
     <>
-      <button className={className} data-close-menu="" disabled={unreadCount === 0} onClick={() => setIsOpen(true)} role="menuitem" type="button">
+      <button className={className} data-close-menu={variant === "menu" ? "" : undefined} disabled={unreadCount === 0}
+        onClick={() => setIsOpen(true)} role={variant === "menu" ? "menuitem" : undefined} type="button">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m2 12 5 5L18 6M12 17l1 1 9-11" />
         </svg>

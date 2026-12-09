@@ -29,7 +29,7 @@ import { getConnectionSettings } from "@/server/connections";
 import { readingMinutes } from "@/server/reading-time";
 import { getRecentDigestItems, getTodayReadableSaveCount } from "@/server/digest";
 import { readLlmSummaryFromMetadata } from "@/server/summary-metadata";
-import { DeleteChatThreadButton, MarkStreamReadButton, UnsubscribeSourceButton } from "@/app/confirm-dialog-buttons";
+import { DeleteChatThreadButton, MarkStreamReadButton, UnsubscribeSourceButton, type MarkStreamReadProps } from "@/app/confirm-dialog-buttons";
 import { FeedAutoSaveToggle } from "@/app/feed-auto-save-toggle";
 import { ManageFoldersButton, MoveFeedToFolderButton } from "@/app/feed-folder-controls";
 import { sortedFolderNames } from "@/app/feed-folders";
@@ -291,6 +291,13 @@ function LibraryView({
   const isStarred = Boolean(filter.starred);
   const subscriptionKind = !isArchive && !isStarred && isSourceStream ? (isNewsletterStream ? "newsletter" : "feed") : null;
   const streamType = isNewsletterStream ? "newsletter" : "rss";
+  const markRead: MarkStreamReadProps | null = subscriptionKind ? {
+    locale,
+    scopeName: activeSource?.name ?? (streamType === "newsletter" ? copy.sidebar.newsletters : copy.sidebar.feeds),
+    sourceId: activeSource?.id,
+    sourceType: activeSource ? undefined : streamType,
+    unreadCount: activeSource ? activeSource.unreadCount : sources.find((source) => source.type === streamType)?.streamUnreadCount ?? 0
+  } : null;
   const importingFeedCount = sources.filter((source) => source.type === "rss" && source.status === "importing").length;
   const filterRoute = {
     filter: isStarred
@@ -378,14 +385,7 @@ function LibraryView({
               className="libraryHeadingMore"
               label={pickLocale(locale, { en: "Source options", "zh-Hans": "订阅源选项", "zh-Hant": "訂閱來源選項", ja: "ソースのオプション", ko: "소스 옵션" })}
             >
-              <MarkStreamReadButton
-                className="readerMoreItem"
-                locale={locale}
-                scopeName={activeSource?.name ?? (streamType === "newsletter" ? copy.sidebar.newsletters : copy.sidebar.feeds)}
-                sourceId={activeSource?.id}
-                sourceType={activeSource ? undefined : streamType}
-                unreadCount={activeSource ? activeSource.unreadCount : sources.find((source) => source.type === streamType)?.streamUnreadCount ?? 0}
-              />
+              {markRead ? <MarkStreamReadButton className="readerMoreItem" {...markRead} /> : null}
               {isFeedPage ? (
                 <FeedAutoSaveToggle
                   enabled={activeSource.autoSaveToLibrary}
@@ -482,7 +482,7 @@ function LibraryView({
       ) : null}
 
       <Suspense key={JSON.stringify(filter)} fallback={<FeedListSkeleton locale={locale} />}>
-        <LibraryItems inboxPage={inboxPage} copy={copy} sources={sources} filter={filter} emptyStateCopy={emptyStateCopy} />
+        <LibraryItems inboxPage={inboxPage} copy={copy} sources={sources} filter={filter} emptyStateCopy={emptyStateCopy} markRead={markRead} />
       </Suspense>
     </div>
   );
@@ -516,12 +516,14 @@ async function LibraryFilters({ inboxPage, filter, filterRoute, searchAction, co
   </div>;
 }
 
-async function LibraryItems({ inboxPage, copy, sources, filter, emptyStateCopy }: {
+async function LibraryItems({ inboxPage, copy, sources, filter, emptyStateCopy, markRead }: {
   inboxPage: Promise<InboxPage>;
   copy: UiCopy;
   sources: Awaited<ReturnType<typeof getLibrarySources>>;
   filter: LibraryFilter;
   emptyStateCopy: string;
+  /** Subscription streams repeat "Mark all as read" below the list for readers who reach the end. */
+  markRead?: MarkStreamReadProps | null;
 }) {
   const pagination = await inboxPage;
   const entryContext = libraryEntryContext({ ...filter, page: pagination.page }, sources, copy);
@@ -534,6 +536,11 @@ async function LibraryItems({ inboxPage, copy, sources, filter, emptyStateCopy }
       ))}
     </div>
     <PaginationControls copy={copy} entryContext={entryContext} pagination={pagination} />
+    {markRead && markRead.unreadCount > 0 && pagination.items.length > 0 ? (
+      <div className="streamFooterActions">
+        <MarkStreamReadButton className="streamFooterButton" variant="inline" {...markRead} />
+      </div>
+    ) : null}
   </>;
 }
 
