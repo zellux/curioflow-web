@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "存到 Curioflow 阅读档案",
+  "description": "预览当前页面正文，确认后发布到你的 Curioflow 静态阅读站。",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["http://127.0.0.1/*", "https://*/*"],
+  "action": { "default_title": "存到阅读档案", "default_popup": "popup.html" }
+}
