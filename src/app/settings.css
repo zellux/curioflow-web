@@ -1156,11 +1156,6 @@
   line-height: 1.45;
 }
 
-.settingsLlmMode.isEnabled {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  color: var(--ink2);
-}
-
 .settingsLlmMode.isDisabled {
   background: color-mix(in srgb, var(--ink2) 8%, transparent);
   color: var(--ink2);

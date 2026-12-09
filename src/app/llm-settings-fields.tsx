@@ -345,9 +345,7 @@ export function LlmSettingsFields({
           />
           <i aria-hidden="true" />
         </label>
-        <p className={`settingsLlmMode ${enabled ? "isEnabled" : "isDisabled"}`}>
-          {enabled ? copy.llmModeEnabled : copy.llmModeDisabled}
-        </p>
+        {enabled ? null : <p className="settingsLlmMode isDisabled">{copy.llmModeDisabled}</p>}
         <div className="settingsLlmConfiguration" hidden={!enabled}>
           <div className="settingsField">
             <span>{copy.provider}</span>
