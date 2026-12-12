@@ -8,11 +8,13 @@ export type ReadingFont = "serif" | "sans" | "brush";
 export type ColorMode = "bright" | "white" | "dark" | "black" | "system";
 export type ReadingWidth = "narrow" | "medium" | "wide";
 export type StartPage = "today" | "library";
+export type ListDensity = "comfortable" | "compact";
 
 const FONT_STORAGE_KEY = "curioflow-reading-font";
 const COLOR_MODE_STORAGE_KEY = "curioflow-color-mode";
 const READING_WIDTH_STORAGE_KEY = "curioflow-reading-width";
 const START_PAGE_STORAGE_KEY = "curioflow-start-page";
+const LIST_DENSITY_STORAGE_KEY = "curioflow-list-density";
 const LEGACY_THEME_STORAGE_KEY = "curioflow-reading-theme";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 const FONT_CLASSES = ["font-sans", "font-brush"];
@@ -69,8 +71,17 @@ export const START_PAGES: Array<{ key: StartPage }> = [
   { key: "library" }
 ];
 
+export const LIST_DENSITIES: Array<{ key: ListDensity }> = [
+  { key: "comfortable" },
+  { key: "compact" }
+];
+
 export function normalizeStartPage(value: string | null | undefined): StartPage {
   return value === "today" ? "today" : "library";
+}
+
+export function normalizeListDensity(value: string | null | undefined): ListDensity {
+  return value === "compact" ? "compact" : "comfortable";
 }
 
 function normalizeReadingFont(value: string | null | undefined): ReadingFont {
@@ -130,6 +141,11 @@ export function applyReadingWidth(width: ReadingWidth) {
   document.documentElement.dataset.readingWidth = width;
 }
 
+export function applyListDensity(density: ListDensity) {
+  document.documentElement.classList.toggle("list-density-compact", density === "compact");
+  document.documentElement.dataset.listDensity = density;
+}
+
 export function readStoredFont(): ReadingFont {
   return normalizeReadingFont(
     window.localStorage.getItem(FONT_STORAGE_KEY) ??
@@ -159,6 +175,13 @@ export function readStoredStartPage(): StartPage {
   );
 }
 
+export function readStoredListDensity(): ListDensity {
+  return normalizeListDensity(
+    window.localStorage.getItem(LIST_DENSITY_STORAGE_KEY) ??
+      document.documentElement.dataset.listDensity
+  );
+}
+
 function storePreferenceCookie(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
 }
@@ -168,6 +191,13 @@ export function storeStartPage(startPage: StartPage) {
   storePreferenceCookie(START_PAGE_STORAGE_KEY, startPage);
   document.documentElement.dataset.startPage = startPage;
   window.dispatchEvent(new CustomEvent("curioflow-start-page-change", { detail: startPage }));
+}
+
+export function storeListDensity(density: ListDensity) {
+  window.localStorage.setItem(LIST_DENSITY_STORAGE_KEY, density);
+  storePreferenceCookie(LIST_DENSITY_STORAGE_KEY, density);
+  applyListDensity(density);
+  window.dispatchEvent(new CustomEvent("curioflow-list-density-change", { detail: density }));
 }
 
 export function storeReadingFont(font: ReadingFont) {
@@ -197,14 +227,17 @@ export function ThemeController() {
     const colorMode = readStoredColorMode();
     const readingWidth = readStoredReadingWidth();
     const startPage = readStoredStartPage();
+    const listDensity = readStoredListDensity();
     applyReadingFont(font);
     applyColorMode(colorMode);
     applyReadingWidth(readingWidth);
+    applyListDensity(listDensity);
     document.documentElement.dataset.startPage = startPage;
     storePreferenceCookie(FONT_STORAGE_KEY, font);
     storePreferenceCookie(COLOR_MODE_STORAGE_KEY, colorMode);
     storePreferenceCookie(READING_WIDTH_STORAGE_KEY, readingWidth);
     storePreferenceCookie(START_PAGE_STORAGE_KEY, startPage);
+    storePreferenceCookie(LIST_DENSITY_STORAGE_KEY, listDensity);
 
     function handleFontChange(event: Event) {
       const font = event instanceof CustomEvent ? normalizeReadingFont(event.detail) : readStoredFont();
@@ -221,6 +254,11 @@ export function ThemeController() {
       applyReadingWidth(width);
     }
 
+    function handleListDensityChange(event: Event) {
+      const density = event instanceof CustomEvent ? normalizeListDensity(event.detail) : readStoredListDensity();
+      applyListDensity(density);
+    }
+
     function handleStorage(event: StorageEvent) {
       if (event.key === FONT_STORAGE_KEY || event.key === LEGACY_THEME_STORAGE_KEY) {
         applyReadingFont(readStoredFont());
@@ -230,6 +268,9 @@ export function ThemeController() {
       }
       if (event.key === READING_WIDTH_STORAGE_KEY) {
         applyReadingWidth(readStoredReadingWidth());
+      }
+      if (event.key === LIST_DENSITY_STORAGE_KEY) {
+        applyListDensity(readStoredListDensity());
       }
     }
 
@@ -242,12 +283,14 @@ export function ThemeController() {
     window.addEventListener("curioflow-reading-font-change", handleFontChange);
     window.addEventListener("curioflow-color-mode-change", handleColorModeChange);
     window.addEventListener("curioflow-reading-width-change", handleReadingWidthChange);
+    window.addEventListener("curioflow-list-density-change", handleListDensityChange);
     window.addEventListener("storage", handleStorage);
     return () => {
       darkScheme.removeEventListener("change", handleSystemSchemeChange);
       window.removeEventListener("curioflow-reading-font-change", handleFontChange);
       window.removeEventListener("curioflow-color-mode-change", handleColorModeChange);
       window.removeEventListener("curioflow-reading-width-change", handleReadingWidthChange);
+      window.removeEventListener("curioflow-list-density-change", handleListDensityChange);
       window.removeEventListener("storage", handleStorage);
     };
   }, []);

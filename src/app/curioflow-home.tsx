@@ -37,6 +37,7 @@ import { FeedAutoSaveToggle } from "@/app/feed-auto-save-toggle";
 import { ManageFoldersButton, MoveFeedToFolderButton } from "@/app/feed-folder-controls";
 import { sortedFolderNames } from "@/app/feed-folders";
 import { FeedItemCard, PaginationControls } from "@/app/feed-item-card";
+import { ListDensityToggle } from "@/app/list-density-toggle";
 import { RetryFailedFeedButton } from "@/app/retry-failed-feed-button";
 import { readerRevision } from "@/server/reader-revision";
 import { ReaderStatusRefresh } from "@/app/reader-status-refresh";
@@ -62,7 +63,7 @@ import { AskComposer } from "@/app/ask-composer";
 import { AskMessageActions } from "@/app/ask-message-actions";
 import { getUiCopy, normalizeSystemLanguage, pickLocale, type SystemLanguage, type UiCopy } from "@/app/i18n";
 import type { ReadingStyleInitialState } from "@/app/reading-style-settings";
-import { normalizeStartPage, type StartPage } from "@/app/theme-controller";
+import { normalizeListDensity, normalizeStartPage, type ListDensity, type StartPage } from "@/app/theme-controller";
 
 export type PageSearchParams = {
   add?: string;
@@ -277,6 +278,7 @@ function AssistantAnswer({
 function LibraryView({
   copy,
   inboxPage,
+  listDensity,
   locale,
   sources,
   filter,
@@ -285,6 +287,7 @@ function LibraryView({
 }: {
   copy: UiCopy;
   inboxPage: Promise<InboxPage>;
+  listDensity: ListDensity;
   locale: SystemLanguage;
   sources: Awaited<ReturnType<typeof getLibrarySources>>;
   filter: LibraryFilter;
@@ -381,6 +384,7 @@ function LibraryView({
               <LibraryTotal inboxPage={inboxPage} copy={copy} />
             </Suspense>
           ) : null}
+          <ListDensityToggle initialDensity={listDensity} locale={locale} />
           {subscriptionKind === "feed" && !activeSource ? (
             <ManageFoldersButton
               feeds={sources
@@ -963,11 +967,13 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
   const settingsOpen = Boolean(params?.settings) || params?.view === "settings";
   const cookieStore = await cookies();
   const startPage: StartPage = normalizeStartPage(cookieStore.get("curioflow-start-page")?.value);
+  const listDensity: ListDensity = normalizeListDensity(cookieStore.get("curioflow-list-density")?.value);
   const readingStyle: ReadingStyleInitialState = {
     font: normalizeReadingFont(cookieStore.get("curioflow-reading-font")?.value),
     colorMode: normalizeColorMode(cookieStore.get("curioflow-color-mode")?.value),
     width: normalizeReadingWidth(cookieStore.get("curioflow-reading-width")?.value),
-    startPage
+    startPage,
+    listDensity
   };
   // The key changes only with the requested content, so a refresh preserves
   // visible content while navigation to a different list/article gets a fallback.
@@ -980,7 +986,7 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
     <>
       <div className={`scrollArea ${view === "ask" && !params.item ? "askScrollArea" : ""}`}>
         <Suspense key={contentKey} fallback={contentLoading}>
-          <WorkspacePageContent params={effectiveParams} filter={filter} view={view} copy={copy} llmEnabled={llmSettings.enabled} startPage={startPage} />
+          <WorkspacePageContent params={effectiveParams} filter={filter} view={view} copy={copy} llmEnabled={llmSettings.enabled} startPage={startPage} listDensity={listDensity} />
         </Suspense>
       </div>
       <AddSourceDialog
@@ -1019,13 +1025,14 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
 }
 
 
-async function WorkspacePageContent({ params, filter, view, copy, llmEnabled, startPage }: {
+async function WorkspacePageContent({ params, filter, view, copy, llmEnabled, startPage, listDensity }: {
   params: PageSearchParams;
   filter: LibraryFilter;
   view: AppView;
   copy: UiCopy;
   llmEnabled: boolean;
   startPage: StartPage;
+  listDensity: ListDensity;
 }) {
   const locale = copy.locale;
   if (view === "debug") {
@@ -1067,6 +1074,6 @@ async function WorkspacePageContent({ params, filter, view, copy, llmEnabled, st
   const sources = await getWorkspaceSources();
   // Source metadata is enough for the heading and controls. Stream the list,
   // total and pagination independently instead of awaiting them to render it.
-  return <LibraryView copy={copy} inboxPage={getInboxItems(filter, { page: filter.page, pageSize: 20 })} locale={locale} sources={sources}
+  return <LibraryView copy={copy} inboxPage={getInboxItems(filter, { page: filter.page, pageSize: 20 })} listDensity={listDensity} locale={locale} sources={sources}
     filter={filter} opmlImported={params.opmlImported} opmlFailed={params.opmlFailed} />;
 }

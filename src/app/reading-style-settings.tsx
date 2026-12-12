@@ -4,18 +4,22 @@ import { useEffect, useState } from "react";
 import { pickLocale, type SystemLanguage } from "@/app/i18n";
 import {
   COLOR_MODES,
+  LIST_DENSITIES,
   READING_FONTS,
   READING_WIDTHS,
   START_PAGES,
   readStoredColorMode,
   readStoredFont,
+  readStoredListDensity,
   readStoredReadingWidth,
   readStoredStartPage,
   storeColorMode,
+  storeListDensity,
   storeReadingFont,
   storeReadingWidth,
   storeStartPage,
   type ColorMode,
+  type ListDensity,
   type ReadingFont,
   type ReadingWidth,
   type StartPage
@@ -144,11 +148,36 @@ const START_PAGE_COPY: Record<SystemLanguage, Record<StartPage, { label: string;
   }
 };
 
+const LIST_DENSITY_COPY: Record<SystemLanguage, Record<ListDensity, { label: string; description: string }>> = {
+  en: {
+    comfortable: { label: "Comfortable", description: "Editorial cards with excerpts and tags" },
+    compact: { label: "Compact", description: "Single-line rows for fast scanning" }
+  },
+  "zh-Hans": {
+    comfortable: { label: "舒适", description: "带摘要与标签的杂志风列表" },
+    compact: { label: "紧凑", description: "单行高密度，适合快速浏览" }
+  },
+  "zh-Hant": {
+    comfortable: { label: "舒適", description: "附摘要與標籤的雜誌風列表" },
+    compact: { label: "精簡", description: "單行高密度，適合快速瀏覽" }
+  },
+  ja: {
+    comfortable: { label: "標準", description: "抜粋とタグ付きの読みやすいカード" },
+    compact: { label: "コンパクト", description: "素早く流し読みできる 1 行リスト" }
+  },
+  ko: {
+    comfortable: { label: "여유롭게", description: "요약과 태그가 있는 카드형 목록" },
+    compact: { label: "촘촘하게", description: "빠르게 훑어보는 한 줄 목록" }
+  }
+};
+
 const SECTION_COPY: Record<SystemLanguage, {
   colorIntro: string;
   colorLabel: string;
   fontIntro: string;
   fontLabel: string;
+  listDensityIntro: string;
+  listDensityLabel: string;
   startPageIntro: string;
   startPageLabel: string;
   widthIntro: string;
@@ -159,6 +188,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "Color",
     fontIntro: "Sets the typography used across Library and Reader.",
     fontLabel: "Font",
+    listDensityIntro: "Switch between editorial cards and compact rows in article lists.",
+    listDensityLabel: "Article list density",
     startPageIntro: "Choose which view opens when you visit Curioflow.",
     startPageLabel: "Start page",
     widthIntro: "Controls how wide the article column is in the Reader.",
@@ -169,6 +200,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "颜色",
     fontIntro: "设置资料库和阅读器使用的字体。",
     fontLabel: "字体",
+    listDensityIntro: "在文章列表中切换舒适卡片或紧凑单行模式。",
+    listDensityLabel: "列表密度",
     startPageIntro: "选择打开 Curioflow 时默认进入的页面。",
     startPageLabel: "默认首页",
     widthIntro: "控制阅读器中文章栏的宽度。",
@@ -179,6 +212,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "顏色",
     fontIntro: "設定資料庫與閱讀器使用的字型。",
     fontLabel: "字型",
+    listDensityIntro: "在文章列表中切換舒適卡片或精簡單行模式。",
+    listDensityLabel: "列表密度",
     startPageIntro: "選擇開啟 Curioflow 時預設進入的頁面。",
     startPageLabel: "預設首頁",
     widthIntro: "控制閱讀器中文章欄位的寬度。",
@@ -189,6 +224,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "カラー",
     fontIntro: "ライブラリとリーダーで使用する書体を設定します。",
     fontLabel: "フォント",
+    listDensityIntro: "記事リストの標準表示とコンパクト表示を切り替えます。",
+    listDensityLabel: "リスト密度",
     startPageIntro: "Curioflow を開いたときに最初に表示する画面を選びます。",
     startPageLabel: "スタートページ",
     widthIntro: "リーダーでの記事カラム幅を調整します。",
@@ -199,6 +236,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "색상",
     fontIntro: "라이브러리와 리더에서 사용할 글꼴을 설정합니다.",
     fontLabel: "글꼴",
+    listDensityIntro: "글 목록을 카드형 또는 한 줄 밀도로 전환합니다.",
+    listDensityLabel: "목록 밀도",
     startPageIntro: "Curioflow를 열 때 기본으로 표시할 화면을 선택합니다.",
     startPageLabel: "시작 페이지",
     widthIntro: "리더의 본문 열 너비를 조절합니다.",
@@ -211,10 +250,11 @@ export type ReadingStyleInitialState = {
   font: ReadingFont;
   width: ReadingWidth;
   startPage?: StartPage;
+  listDensity?: ListDensity;
 };
 
 export function ReadingStyleSettings({
-  initialStyle = { colorMode: "bright", font: "serif", width: "medium", startPage: "library" },
+  initialStyle = { colorMode: "bright", font: "serif", width: "medium", startPage: "library", listDensity: "comfortable" },
   locale = "en",
   onChange
 }: {
@@ -226,12 +266,14 @@ export function ReadingStyleSettings({
   const [colorMode, setColorModeState] = useState<ColorMode>(initialStyle.colorMode);
   const [width, setWidth] = useState<ReadingWidth>(initialStyle.width);
   const [startPage, setStartPageState] = useState<StartPage>(initialStyle.startPage ?? "library");
+  const [listDensity, setListDensityState] = useState<ListDensity>(initialStyle.listDensity ?? "comfortable");
 
   useEffect(() => {
     setFont(readStoredFont());
     setColorModeState(readStoredColorMode());
     setWidth(readStoredReadingWidth());
     setStartPageState(readStoredStartPage());
+    setListDensityState(readStoredListDensity());
   }, []);
 
   function selectFont(nextFont: ReadingFont) {
@@ -258,7 +300,13 @@ export function ReadingStyleSettings({
     onChange?.();
   }
 
-  const { fontLabel, colorLabel, widthLabel, startPageLabel, fontIntro, colorIntro, widthIntro, startPageIntro } = pickLocale(locale, SECTION_COPY);
+  function selectListDensity(nextDensity: ListDensity) {
+    setListDensityState(nextDensity);
+    storeListDensity(nextDensity);
+    onChange?.();
+  }
+
+  const { fontLabel, colorLabel, widthLabel, startPageLabel, listDensityLabel, fontIntro, colorIntro, widthIntro, startPageIntro, listDensityIntro } = pickLocale(locale, SECTION_COPY);
 
   return (
     <div className="readingStyleStack">
@@ -354,6 +402,28 @@ export function ReadingStyleSettings({
           ))}
         </div>
       </section>
+      <section className="readingStyleGroup" aria-labelledby="reading-list-density-title">
+        <h3 id="reading-list-density-title">{listDensityLabel}</h3>
+        <p>{listDensityIntro}</p>
+        <div className="readingWidthGrid" role="radiogroup" aria-label={listDensityLabel}>
+          {LIST_DENSITIES.map((option) => (
+            <button
+              aria-checked={listDensity === option.key}
+              className={`readingWidthCard ${listDensity === option.key ? "isActive" : ""}`}
+              key={option.key}
+              onClick={() => selectListDensity(option.key)}
+              role="radio"
+              type="button"
+            >
+              <span className="readingWidthBody">
+                <strong>{LIST_DENSITY_COPY[locale][option.key].label}</strong>
+                <small>{LIST_DENSITY_COPY[locale][option.key].description}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="readingStyleGroup" aria-labelledby="reading-start-page-title">
         <h3 id="reading-start-page-title">{startPageLabel}</h3>
         <p>{startPageIntro}</p>

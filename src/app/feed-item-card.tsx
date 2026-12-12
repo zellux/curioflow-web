@@ -125,6 +125,8 @@ export function FeedItemCard({ copy, entryContext, item, locale }: { copy: UiCop
   const annotationCount = item.annotationCount ?? 0;
   // On a single-source page the heading already names the source.
   const showSourceName = !(entryContext.query.source && (item.source?.type === "rss" || item.source?.type === "newsletter"));
+  const sourceDisplayName = item.source?.type === "rss" || item.source?.type === "newsletter" ? item.source.name : hostnameFor(item);
+  const formattedReadTime = formatReadTime(hasFetchError || isFetching ? null : item.readingMinutes, locale);
   const progressLabel = isRead
     ? pickLocale(locale, { en: "✓ Read", "zh-Hans": "✓ 已读", "zh-Hant": "✓ 已讀", ja: "✓ 既読", ko: "✓ 읽음" })
     : `${Math.round(progress * 100)}%`;
@@ -147,11 +149,18 @@ export function FeedItemCard({ copy, entryContext, item, locale }: { copy: UiCop
 
   const body = (
     <>
+      <span className="feedItemCompactIndicator" aria-hidden="true">
+        {showUnreadDot ? (
+          <span className="unreadDot" />
+        ) : showProgressBar ? (
+          <span className="compactProgressDot" />
+        ) : null}
+      </span>
       <div className="itemByline feedItemByline">
         {!entryContext.query.source && !["recent-posts", "newsletters"].includes(entryContext.query.filter ?? "") ? <span className="tag">{itemKindLabel(item, copy)}</span> : null}
         {showSourceName ? (
           <>
-            <strong>{item.source?.type === "rss" || item.source?.type === "newsletter" ? item.source.name : hostnameFor(item)}</strong>
+            <strong>{sourceDisplayName}</strong>
             <span className="itemDateDivider">·</span>
           </>
         ) : null}
@@ -184,9 +193,20 @@ export function FeedItemCard({ copy, entryContext, item, locale }: { copy: UiCop
             <span className="unreadDot" aria-hidden="true" />
           </span>
         ) : null}
-        <span className="readTime">{formatReadTime(hasFetchError || isFetching ? null : item.readingMinutes, locale)}</span>
+        <span className="readTime">{formattedReadTime}</span>
       </div>
       <h2>{item.title}</h2>
+      <div className="feedItemCompactMeta">
+        {streamDisposition ? <ItemStreamStatusBadge disposition={streamDisposition} locale={locale} /> : null}
+        {item.starred ? (
+          <span className="feedItemCompactStar" title={starredCopy(locale).label} aria-label={starredCopy(locale).label}>
+            <StarIcon filled size={11} />
+          </span>
+        ) : null}
+        {showSourceName ? <span className="feedItemCompactSource">{sourceDisplayName}</span> : null}
+        {showProgressBar ? <span className="feedItemCompactProgress">{progressLabel}</span> : null}
+        <span className="feedItemCompactTime">{formattedReadTime}</span>
+      </div>
       <ArticleTagChips tags={item.savedToLibrary || item.archivedAt ? item.itemTags.map(link => link.tag) : []} links={false} />
       <p>{hasFetchError ? copy.item.articleFetchFailed : summarize(item.document?.text, copy)}</p>
     </>
@@ -194,7 +214,7 @@ export function FeedItemCard({ copy, entryContext, item, locale }: { copy: UiCop
 
   if (!hasFetchError && !isFetching) {
     return (
-      <article className={`feedItem${isRead ? " isRead" : ""}${dispositionClass}`}>
+      <article className={`feedItem${isRead ? " isRead" : ""}${dispositionClass}`} data-item-id={item.id} data-item-href={href}>
         <Link className="feedItemMain" href={href}>
           {body}
         </Link>
@@ -209,7 +229,7 @@ export function FeedItemCard({ copy, entryContext, item, locale }: { copy: UiCop
   }
 
   return (
-    <article className={`feedItem feedItemState${dispositionClass}`}>
+    <article className={`feedItem feedItemState${dispositionClass}`} data-item-id={item.id} data-item-href={href}>
       <Link className="feedItemMain" href={href}>
         {body}
       </Link>

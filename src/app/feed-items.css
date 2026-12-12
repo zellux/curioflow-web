@@ -8,17 +8,87 @@
   min-width: 0;
   border-bottom: 1px solid var(--line);
   margin: 0 -20px;
-  padding: 25px 20px;
+  padding: 21px 20px;
   cursor: pointer;
+  transition: background-color 120ms ease;
 }
 
-.feedItem:hover {
+.feedItem:hover,
+.feedItem.isKeyboardSelected {
   background: var(--surface);
+}
+
+.feedItem.isKeyboardSelected {
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .feedItemMain {
   display: block;
   min-width: 0;
+}
+
+.feedItemCompactIndicator,
+.feedItemCompactMeta {
+  display: none;
+}
+
+/* List density segmented toggle in heading */
+.listDensityToggle {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 2px;
+  gap: 2px;
+}
+
+.listDensityButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  color: var(--ink3);
+  font-family: var(--ui);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.listDensityButton:hover {
+  color: var(--ink);
+}
+
+.listDensityButton.isActive {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(20, 16, 12, 0.08);
+}
+
+.listDensityButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Comfortable mode metadata restraint */
+.feedItemByline {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.feedItemByline strong {
+  max-width: 240px;
+}
+
+.feedItemByline .tag {
+  border-color: color-mix(in srgb, var(--line) 85%, transparent);
+  padding: 1px 6px;
+  opacity: 0.85;
 }
 
 .feedItemActions {
@@ -39,7 +109,8 @@
 }
 
 .feedItem:hover .feedItemActions,
-.feedItem:focus-within .feedItemActions {
+.feedItem:focus-within .feedItemActions,
+.feedItem.isKeyboardSelected .feedItemActions {
   opacity: 1;
   pointer-events: auto;
 }
@@ -54,7 +125,9 @@
   .feedItem:hover .feedItemByline .readProgressLabel,
   .feedItem:hover .feedItemByline .readTime,
   .feedItem:focus-within .feedItemByline .readProgressLabel,
-  .feedItem:focus-within .feedItemByline .readTime {
+  .feedItem:focus-within .feedItemByline .readTime,
+  .feedItem.isKeyboardSelected .feedItemByline .readProgressLabel,
+  .feedItem.isKeyboardSelected .feedItemByline .readTime {
     opacity: 0;
   }
 }
@@ -302,4 +375,164 @@
 .feedItemActionButton[aria-pressed="true"],
 .readerIconButton[aria-pressed="true"] {
   color: var(--accent);
+}
+
+/* Compact density: high-efficiency single-row scanning */
+.list-density-compact .feedItem {
+  padding: 11px 20px;
+}
+
+.list-density-compact .feedItemMain {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.list-density-compact .feedItemCompactIndicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  flex: none;
+}
+
+.list-density-compact .compactProgressDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.list-density-compact .feedItemByline,
+.list-density-compact .feedItem p,
+.list-density-compact .articleTagChips {
+  display: none;
+}
+
+.list-density-compact .feedItem h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--ui);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+  display: block;
+  -webkit-line-clamp: unset;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-density-compact .feedItem.isRead h2 {
+  font-weight: 400;
+  color: var(--ink2);
+}
+
+.list-density-compact .feedItem.isArchived h2 {
+  font-weight: 400;
+  color: var(--ink3);
+}
+
+.list-density-compact .feedItemCompactMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  margin-left: auto;
+  color: var(--ink3);
+  font-family: var(--ui);
+  font-size: var(--fs-xs);
+  transition: opacity 0.14s ease;
+}
+
+.list-density-compact .feedItemCompactSource {
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink3);
+}
+
+.list-density-compact .feedItemCompactStar {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.list-density-compact .feedItemCompactProgress {
+  color: var(--accent);
+  font-family: var(--label);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.list-density-compact .feedItemCompactTime {
+  min-width: 38px;
+  text-align: right;
+  font-family: var(--label);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.list-density-compact .feedItemActions {
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  padding: 1px;
+  box-shadow: 0 4px 16px rgba(20, 16, 12, 0.1);
+}
+
+.list-density-compact .feedItemActionButton {
+  width: 28px;
+  height: 28px;
+}
+
+.list-density-compact .feedItemSaveButton {
+  width: auto;
+  height: 28px;
+  padding: 0 9px;
+  font-size: var(--fs-xs);
+}
+
+.list-density-compact .feedItemMore .readerMoreTrigger {
+  width: 28px;
+  height: 28px;
+}
+
+.list-density-compact .feedFetchState {
+  margin-top: 8px;
+  padding: 6px 10px;
+  font-size: var(--fs-xs);
+}
+
+@media (min-width: 641px) and (hover: hover) {
+  .list-density-compact .feedItem:hover .feedItemCompactMeta,
+  .list-density-compact .feedItem:focus-within .feedItemCompactMeta,
+  .list-density-compact .feedItem.isKeyboardSelected .feedItemCompactMeta {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .listDensityLabel {
+    display: none;
+  }
+
+  .list-density-compact .feedItem {
+    padding: 11px 12px;
+  }
+
+  .list-density-compact .feedItemCompactSource {
+    display: none;
+  }
+
+  .list-density-compact .feedItemActions {
+    position: static;
+    transform: none;
+    margin-top: 8px;
+  }
 }
