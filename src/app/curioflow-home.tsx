@@ -63,7 +63,7 @@ import { AskComposer } from "@/app/ask-composer";
 import { AskMessageActions } from "@/app/ask-message-actions";
 import { getUiCopy, normalizeSystemLanguage, pickLocale, type SystemLanguage, type UiCopy } from "@/app/i18n";
 import type { ReadingStyleInitialState } from "@/app/reading-style-settings";
-import { normalizeListDensity, normalizeStartPage, normalizeSummaryMode, type ListDensity, type StartPage, type SummaryDisplayMode } from "@/app/theme-controller";
+import type { ListDensity, StartPage, SummaryDisplayMode } from "@/app/theme-controller";
 
 export type PageSearchParams = {
   add?: string;
@@ -124,6 +124,19 @@ function normalizeColorMode(value: string | undefined): ReadingStyleInitialState
 function normalizeReadingWidth(value: string | undefined): ReadingStyleInitialState["width"] {
   if (value === "narrow" || value === "wide") return value;
   return "medium";
+}
+
+function normalizeStartPageCookie(value: string | undefined): StartPage {
+  return value === "today" ? "today" : "library";
+}
+
+function normalizeListDensityCookie(value: string | undefined): ListDensity {
+  return value === "compact" ? "compact" : "comfortable";
+}
+
+function normalizeSummaryModeCookie(value: string | undefined): SummaryDisplayMode {
+  if (value === "standard" || value === "hidden") return value;
+  return "minimal";
 }
 
 type LibraryFilter = {
@@ -966,9 +979,9 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
   const settingsCloseHref = buildHref(baseQuery);
   const settingsOpen = Boolean(params?.settings) || params?.view === "settings";
   const cookieStore = await cookies();
-  const startPage: StartPage = normalizeStartPage(cookieStore.get("curioflow-start-page")?.value);
-  const listDensity: ListDensity = normalizeListDensity(cookieStore.get("curioflow-list-density")?.value);
-  const summaryMode: SummaryDisplayMode = normalizeSummaryMode(cookieStore.get("curioflow-summary-mode")?.value);
+  const startPage: StartPage = normalizeStartPageCookie(cookieStore.get("curioflow-start-page")?.value);
+  const listDensity: ListDensity = normalizeListDensityCookie(cookieStore.get("curioflow-list-density")?.value);
+  const summaryMode: SummaryDisplayMode = normalizeSummaryModeCookie(cookieStore.get("curioflow-summary-mode")?.value);
   const readingStyle: ReadingStyleInitialState = {
     font: normalizeReadingFont(cookieStore.get("curioflow-reading-font")?.value),
     colorMode: normalizeColorMode(cookieStore.get("curioflow-color-mode")?.value),
