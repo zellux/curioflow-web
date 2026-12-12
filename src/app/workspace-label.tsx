@@ -6,6 +6,7 @@ import { articleTagsCopy } from "@/app/article-tags-copy";
 import { highlightsCopy } from "@/app/highlights-copy";
 import { getUiCopy, type SystemLanguage } from "@/app/i18n";
 import { starredCopy } from "@/app/starred-copy";
+import { todayCopy } from "@/app/today-copy";
 import { workspaceLocation } from "@/app/workspace-location";
 import { PDF_COLLECTION_SOURCE_ID } from "@/server/item-state";
 
@@ -19,6 +20,7 @@ export function WorkspaceLabel({ locale, sources, llmEnabled }: {
   if (pathname === "/tags" || pathname.startsWith("/tags/")) return articleTagsCopy(locale).tags;
   const copy = getUiCopy(locale);
   if (params.view === "debug") return "Debug";
+  if (params.view === "today") return todayCopy(locale).label;
   if (params.view === "highlights") return highlightsCopy(locale).label;
   if (SHOW_DRAFT_READING_TOOLS && llmEnabled && (params.view === "brief" || params.view === "digest")) return copy.nav.briefing;
   if (SHOW_DRAFT_READING_TOOLS && llmEnabled && params.view === "ask") return copy.nav.ask;

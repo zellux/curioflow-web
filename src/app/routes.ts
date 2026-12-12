@@ -66,6 +66,9 @@ export function appHref(params: AppRouteParams): Route {
   } else if (query.view === "highlights") {
     delete query.view;
     pathname = "/highlights";
+  } else if (query.view === "today") {
+    delete query.view;
+    pathname = "/today";
   } else if (query.view === "brief" || query.view === "digest") {
     delete query.view;
     pathname = "/briefing";

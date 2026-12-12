@@ -7,10 +7,12 @@ export type ReadingFont = "serif" | "sans" | "brush";
 // "bright" is shown as "Paper" (kept as the stored key so existing cookies keep working).
 export type ColorMode = "bright" | "white" | "dark" | "black" | "system";
 export type ReadingWidth = "narrow" | "medium" | "wide";
+export type StartPage = "today" | "library";
 
 const FONT_STORAGE_KEY = "curioflow-reading-font";
 const COLOR_MODE_STORAGE_KEY = "curioflow-color-mode";
 const READING_WIDTH_STORAGE_KEY = "curioflow-reading-width";
+const START_PAGE_STORAGE_KEY = "curioflow-start-page";
 const LEGACY_THEME_STORAGE_KEY = "curioflow-reading-theme";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 const FONT_CLASSES = ["font-sans", "font-brush"];
@@ -61,6 +63,15 @@ export const READING_WIDTHS: Array<{ key: ReadingWidth }> = [
   { key: "medium" },
   { key: "wide" }
 ];
+
+export const START_PAGES: Array<{ key: StartPage }> = [
+  { key: "today" },
+  { key: "library" }
+];
+
+export function normalizeStartPage(value: string | null | undefined): StartPage {
+  return value === "today" ? "today" : "library";
+}
 
 function normalizeReadingFont(value: string | null | undefined): ReadingFont {
   if (value === "sans" || value === "journal") return "sans";
@@ -141,8 +152,22 @@ export function readStoredReadingWidth(): ReadingWidth {
   );
 }
 
+export function readStoredStartPage(): StartPage {
+  return normalizeStartPage(
+    window.localStorage.getItem(START_PAGE_STORAGE_KEY) ??
+      document.documentElement.dataset.startPage
+  );
+}
+
 function storePreferenceCookie(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+}
+
+export function storeStartPage(startPage: StartPage) {
+  window.localStorage.setItem(START_PAGE_STORAGE_KEY, startPage);
+  storePreferenceCookie(START_PAGE_STORAGE_KEY, startPage);
+  document.documentElement.dataset.startPage = startPage;
+  window.dispatchEvent(new CustomEvent("curioflow-start-page-change", { detail: startPage }));
 }
 
 export function storeReadingFont(font: ReadingFont) {
@@ -171,12 +196,15 @@ export function ThemeController() {
     const font = readStoredFont();
     const colorMode = readStoredColorMode();
     const readingWidth = readStoredReadingWidth();
+    const startPage = readStoredStartPage();
     applyReadingFont(font);
     applyColorMode(colorMode);
     applyReadingWidth(readingWidth);
+    document.documentElement.dataset.startPage = startPage;
     storePreferenceCookie(FONT_STORAGE_KEY, font);
     storePreferenceCookie(COLOR_MODE_STORAGE_KEY, colorMode);
     storePreferenceCookie(READING_WIDTH_STORAGE_KEY, readingWidth);
+    storePreferenceCookie(START_PAGE_STORAGE_KEY, startPage);
 
     function handleFontChange(event: Event) {
       const font = event instanceof CustomEvent ? normalizeReadingFont(event.detail) : readStoredFont();

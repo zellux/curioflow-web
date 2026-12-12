@@ -10,6 +10,7 @@ import "./base.css";
 import "./app-shell.css";
 import "./sidebar.css";
 import "./feed-items.css";
+import "./today.css";
 import "./briefing.css";
 import "./reader-summary.css";
 import "./reader-progress.css";
@@ -75,6 +76,7 @@ export default async function RootLayout({
   const font = normalizeReadingFont(cookieStore.get("curioflow-reading-font")?.value);
   const colorMode = normalizeColorMode(cookieStore.get("curioflow-color-mode")?.value);
   const readingWidth = normalizeReadingWidth(cookieStore.get("curioflow-reading-width")?.value);
+  const startPage = cookieStore.get("curioflow-start-page")?.value === "today" ? "today" : "library";
   const htmlLang = normalizeHtmlLang(cookieStore.get("curioflow-system-language")?.value);
   const fontStylesheets = readingFontStylesheets(font);
   const htmlClassName = [
@@ -93,6 +95,7 @@ export default async function RootLayout({
       data-color-mode={colorMode}
       data-reading-font={font}
       data-reading-width={readingWidth}
+      data-start-page={startPage}
       data-sidebar-source-section="feeds"
       lang={htmlLang}
       suppressHydrationWarning

@@ -1,7 +1,10 @@
 import { highlightsCopy } from "@/app/highlights-copy";
 import { HighlightsView } from "@/app/highlights-view";
 import { starredCopy } from "@/app/starred-copy";
+import { todayCopy } from "@/app/today-copy";
+import { TodayView } from "@/app/today-view";
 import { getLibraryAnnotations } from "@/server/annotations";
+import { getTodayOverview } from "@/server/today";
 import { SHOW_DRAFT_READING_TOOLS } from "@/app/workspace-features";
 import { LibraryScrollRestorer } from "@/app/library-scroll-restorer";
 import { Suspense } from "react";
@@ -59,6 +62,7 @@ import { AskComposer } from "@/app/ask-composer";
 import { AskMessageActions } from "@/app/ask-message-actions";
 import { getUiCopy, normalizeSystemLanguage, pickLocale, type SystemLanguage, type UiCopy } from "@/app/i18n";
 import type { ReadingStyleInitialState } from "@/app/reading-style-settings";
+import { normalizeStartPage, type StartPage } from "@/app/theme-controller";
 
 export type PageSearchParams = {
   add?: string;
@@ -132,7 +136,7 @@ type LibraryFilter = {
   recentPosts?: boolean;
   page?: number;
 };
-type AppView = "library" | "highlights" | "brief" | "ask" | "settings" | "debug";
+type AppView = "today" | "library" | "highlights" | "brief" | "ask" | "settings" | "debug";
 type AddSourceTab = "url" | "pdf" | "rss";
 function digestSummary(document: DigestItem["document"] | null | undefined, copy: UiCopy) {
   const summary = readLlmSummaryFromMetadata(document?.metadataJson);
@@ -218,6 +222,10 @@ function readerEntryContext(
   sources: Awaited<ReturnType<typeof getLibrarySources>>,
   copy: UiCopy
 ): ReaderEntryContext {
+  if (params?.view === "today") {
+    return { label: todayCopy(copy.locale).label, query: { view: "today" } };
+  }
+
   if (params?.view === "highlights") {
     return { label: highlightsCopy(copy.locale).label, query: { view: "highlights" } };
   }
@@ -902,6 +910,7 @@ export async function CurioflowHome({ searchParams, routeParams = {} }: Curioflo
 async function WorkspacePage({ params }: { params: PageSearchParams }) {
   const requestedView: AppView =
     params?.view === "debug" ? "debug" :
+    params?.view === "today" ? "today" :
     params?.view === "highlights" ? "highlights" :
     params?.view === "brief" || params?.view === "digest"
       ? "brief"
@@ -935,8 +944,8 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
   const locale = normalizeSystemLanguage(llmSettings.systemLanguage);
   const copy = getUiCopy(locale);
   const draftReadingToolsEnabled = SHOW_DRAFT_READING_TOOLS && llmSettings.enabled;
-  const view: AppView = requestedView === "debug" || requestedView === "highlights" || draftReadingToolsEnabled ? requestedView : "library";
-  const effectiveParams = requestedView === "debug" || requestedView === "highlights" || draftReadingToolsEnabled ? params : { ...params, view: undefined, thread: undefined, scopeItem: undefined };
+  const view: AppView = requestedView === "debug" || requestedView === "today" || requestedView === "highlights" || draftReadingToolsEnabled ? requestedView : "library";
+  const effectiveParams = requestedView === "debug" || requestedView === "today" || requestedView === "highlights" || draftReadingToolsEnabled ? params : { ...params, view: undefined, thread: undefined, scopeItem: undefined };
   const baseQuery = {
     item: params?.item,
     q: params?.q,
@@ -953,10 +962,12 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
   const settingsCloseHref = buildHref(baseQuery);
   const settingsOpen = Boolean(params?.settings) || params?.view === "settings";
   const cookieStore = await cookies();
+  const startPage: StartPage = normalizeStartPage(cookieStore.get("curioflow-start-page")?.value);
   const readingStyle: ReadingStyleInitialState = {
     font: normalizeReadingFont(cookieStore.get("curioflow-reading-font")?.value),
     colorMode: normalizeColorMode(cookieStore.get("curioflow-color-mode")?.value),
-    width: normalizeReadingWidth(cookieStore.get("curioflow-reading-width")?.value)
+    width: normalizeReadingWidth(cookieStore.get("curioflow-reading-width")?.value),
+    startPage
   };
   // The key changes only with the requested content, so a refresh preserves
   // visible content while navigation to a different list/article gets a fallback.
@@ -969,7 +980,7 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
     <>
       <div className={`scrollArea ${view === "ask" && !params.item ? "askScrollArea" : ""}`}>
         <Suspense key={contentKey} fallback={contentLoading}>
-          <WorkspacePageContent params={effectiveParams} filter={filter} view={view} copy={copy} llmEnabled={llmSettings.enabled} />
+          <WorkspacePageContent params={effectiveParams} filter={filter} view={view} copy={copy} llmEnabled={llmSettings.enabled} startPage={startPage} />
         </Suspense>
       </div>
       <AddSourceDialog
@@ -1008,12 +1019,13 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
 }
 
 
-async function WorkspacePageContent({ params, filter, view, copy, llmEnabled }: {
+async function WorkspacePageContent({ params, filter, view, copy, llmEnabled, startPage }: {
   params: PageSearchParams;
   filter: LibraryFilter;
   view: AppView;
   copy: UiCopy;
   llmEnabled: boolean;
+  startPage: StartPage;
 }) {
   const locale = copy.locale;
   if (view === "debug") {
@@ -1032,6 +1044,9 @@ async function WorkspacePageContent({ params, filter, view, copy, llmEnabled }: 
         loadRelatedItems={() => getInboxItems(filter, { page: filter.page, pageSize: 20 })}
         llmEnabled={llmEnabled} locale={locale} refetched={params.refetched} summaryStatus={params.summary} returnTag={typeof params.tag === "string" ? params.tag : undefined} />
     </>;
+  }
+  if (view === "today") {
+    return <TodayView overview={await getTodayOverview()} locale={locale} initialStartPage={startPage} />;
   }
   if (view === "highlights") {
     return <HighlightsView initialAnnotations={await getLibraryAnnotations()} locale={locale} />;

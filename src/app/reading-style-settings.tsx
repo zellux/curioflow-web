@@ -6,15 +6,19 @@ import {
   COLOR_MODES,
   READING_FONTS,
   READING_WIDTHS,
+  START_PAGES,
   readStoredColorMode,
   readStoredFont,
   readStoredReadingWidth,
+  readStoredStartPage,
   storeColorMode,
   storeReadingFont,
   storeReadingWidth,
+  storeStartPage,
   type ColorMode,
   type ReadingFont,
-  type ReadingWidth
+  type ReadingWidth,
+  type StartPage
 } from "@/app/theme-controller";
 
 const FONT_DETAILS: Record<ReadingFont, { cjkFont: string; latinFont: string }> = {
@@ -117,11 +121,36 @@ const WIDTH_COPY: Record<SystemLanguage, Record<ReadingWidth, { label: string; d
   }
 };
 
+const START_PAGE_COPY: Record<SystemLanguage, Record<StartPage, { label: string; description: string }>> = {
+  en: {
+    today: { label: "Today", description: "Continue reading, up next, and highlights" },
+    library: { label: "Library", description: "All saved articles in chronological order" }
+  },
+  "zh-Hans": {
+    today: { label: "今日", description: "继续阅读、接下来读与每日重温" },
+    library: { label: "资料库", description: "按时间排列的全部已保存文章" }
+  },
+  "zh-Hant": {
+    today: { label: "今日", description: "繼續閱讀、接下來讀與每日重溫" },
+    library: { label: "資料庫", description: "依時間排列的全部已儲存文章" }
+  },
+  ja: {
+    today: { label: "今日", description: "続きを読む・次に読む・ハイライト" },
+    library: { label: "ライブラリ", description: "保存したすべての記事を時系列で表示" }
+  },
+  ko: {
+    today: { label: "오늘", description: "이어서 읽기, 다음에 읽을 글, 하이라이트" },
+    library: { label: "라이브러리", description: "저장한 모든 글을 시간순으로 표시" }
+  }
+};
+
 const SECTION_COPY: Record<SystemLanguage, {
   colorIntro: string;
   colorLabel: string;
   fontIntro: string;
   fontLabel: string;
+  startPageIntro: string;
+  startPageLabel: string;
   widthIntro: string;
   widthLabel: string;
 }> = {
@@ -130,6 +159,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "Color",
     fontIntro: "Sets the typography used across Library and Reader.",
     fontLabel: "Font",
+    startPageIntro: "Choose which view opens when you visit Curioflow.",
+    startPageLabel: "Start page",
     widthIntro: "Controls how wide the article column is in the Reader.",
     widthLabel: "Reading width"
   },
@@ -138,6 +169,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "颜色",
     fontIntro: "设置资料库和阅读器使用的字体。",
     fontLabel: "字体",
+    startPageIntro: "选择打开 Curioflow 时默认进入的页面。",
+    startPageLabel: "默认首页",
     widthIntro: "控制阅读器中文章栏的宽度。",
     widthLabel: "阅读宽度"
   },
@@ -146,6 +179,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "顏色",
     fontIntro: "設定資料庫與閱讀器使用的字型。",
     fontLabel: "字型",
+    startPageIntro: "選擇開啟 Curioflow 時預設進入的頁面。",
+    startPageLabel: "預設首頁",
     widthIntro: "控制閱讀器中文章欄位的寬度。",
     widthLabel: "閱讀寬度"
   },
@@ -154,6 +189,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "カラー",
     fontIntro: "ライブラリとリーダーで使用する書体を設定します。",
     fontLabel: "フォント",
+    startPageIntro: "Curioflow を開いたときに最初に表示する画面を選びます。",
+    startPageLabel: "スタートページ",
     widthIntro: "リーダーでの記事カラム幅を調整します。",
     widthLabel: "本文の幅"
   },
@@ -162,6 +199,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     colorLabel: "색상",
     fontIntro: "라이브러리와 리더에서 사용할 글꼴을 설정합니다.",
     fontLabel: "글꼴",
+    startPageIntro: "Curioflow를 열 때 기본으로 표시할 화면을 선택합니다.",
+    startPageLabel: "시작 페이지",
     widthIntro: "리더의 본문 열 너비를 조절합니다.",
     widthLabel: "읽기 너비"
   }
@@ -171,10 +210,11 @@ export type ReadingStyleInitialState = {
   colorMode: ColorMode;
   font: ReadingFont;
   width: ReadingWidth;
+  startPage?: StartPage;
 };
 
 export function ReadingStyleSettings({
-  initialStyle = { colorMode: "bright", font: "serif", width: "medium" },
+  initialStyle = { colorMode: "bright", font: "serif", width: "medium", startPage: "library" },
   locale = "en",
   onChange
 }: {
@@ -185,11 +225,13 @@ export function ReadingStyleSettings({
   const [font, setFont] = useState<ReadingFont>(initialStyle.font);
   const [colorMode, setColorModeState] = useState<ColorMode>(initialStyle.colorMode);
   const [width, setWidth] = useState<ReadingWidth>(initialStyle.width);
+  const [startPage, setStartPageState] = useState<StartPage>(initialStyle.startPage ?? "library");
 
   useEffect(() => {
     setFont(readStoredFont());
     setColorModeState(readStoredColorMode());
     setWidth(readStoredReadingWidth());
+    setStartPageState(readStoredStartPage());
   }, []);
 
   function selectFont(nextFont: ReadingFont) {
@@ -210,7 +252,13 @@ export function ReadingStyleSettings({
     onChange?.();
   }
 
-  const { fontLabel, colorLabel, widthLabel, fontIntro, colorIntro, widthIntro } = pickLocale(locale, SECTION_COPY);
+  function selectStartPage(nextStartPage: StartPage) {
+    setStartPageState(nextStartPage);
+    storeStartPage(nextStartPage);
+    onChange?.();
+  }
+
+  const { fontLabel, colorLabel, widthLabel, startPageLabel, fontIntro, colorIntro, widthIntro, startPageIntro } = pickLocale(locale, SECTION_COPY);
 
   return (
     <div className="readingStyleStack">
@@ -301,6 +349,27 @@ export function ReadingStyleSettings({
               <span className="colorModeBody">
                 <strong>{COLOR_COPY[locale][option.key].label}</strong>
                 <small>{COLOR_COPY[locale][option.key].description}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="readingStyleGroup" aria-labelledby="reading-start-page-title">
+        <h3 id="reading-start-page-title">{startPageLabel}</h3>
+        <p>{startPageIntro}</p>
+        <div className="readingWidthGrid" role="radiogroup" aria-label={startPageLabel}>
+          {START_PAGES.map((option) => (
+            <button
+              aria-checked={startPage === option.key}
+              className={`readingWidthCard ${startPage === option.key ? "isActive" : ""}`}
+              key={option.key}
+              onClick={() => selectStartPage(option.key)}
+              role="radio"
+              type="button"
+            >
+              <span className="readingWidthBody">
+                <strong>{START_PAGE_COPY[locale][option.key].label}</strong>
+                <small>{START_PAGE_COPY[locale][option.key].description}</small>
               </span>
             </button>
           ))}
