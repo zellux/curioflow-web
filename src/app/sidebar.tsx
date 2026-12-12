@@ -23,6 +23,7 @@ import brandMark from "@/app/_assets/curioflow-logo-c13a-title.png";
 import { workspaceLocation } from "@/app/workspace-location";
 import { READ_STATE_CHANGED_EVENT } from "@/app/read-state-events";
 import { settingsOverlayHref } from "@/app/settings-overlay-state";
+import { OPEN_COMMAND_PALETTE_EVENT } from "@/app/workspace-keyboard";
 import { PDF_COLLECTION_SOURCE_ID } from "@/server/item-state";
 
 const APP_HOME = "/home" as Route;
@@ -176,6 +177,19 @@ export function Sidebar({
       </Link>
 
       <AddSourceButton label={copy.nav.addSource} />
+
+      <button
+        type="button"
+        className="sidebarCommandButton"
+        onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span>{pickLocale(locale, { en: "Quick jump…", "zh-Hans": "快速跳转…", "zh-Hant": "快速跳轉…", ja: "クイック移動…", ko: "빠른 이동…" })}</span>
+        <kbd>⌘K</kbd>
+      </button>
 
       <SidebarScroll>
         <nav className="navList">

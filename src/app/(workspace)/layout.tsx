@@ -7,6 +7,7 @@ import { getUiCopy, normalizeSystemLanguage, type SystemLanguage } from "@/app/i
 import { getWorkspaceData, getWorkspaceSources } from "@/server/workspace-data";
 import { getWorkspaceBackgroundState } from "@/server/workspace-background";
 import { WorkspaceBackgroundRefresh } from "@/app/workspace-background-refresh";
+import { WorkspaceKeyboard } from "@/app/workspace-keyboard";
 
 async function WorkspaceSidebar({ locale, llmEnabled, userName }: {
   locale: SystemLanguage; llmEnabled: boolean; userName: string;
@@ -37,6 +38,11 @@ async function WorkspaceJobs() {
   return <WorkspaceBackgroundRefresh initialRevision={initialRevision} />;
 }
 
+async function WorkspaceKeyboardHost({ locale }: { locale: SystemLanguage }) {
+  const sources = await getWorkspaceSources().catch(() => []);
+  return <WorkspaceKeyboard locale={locale} sources={sources.map(({ id, name, type }) => ({ id, name, type }))} />;
+}
+
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const { user, library, llmSettings } = await getWorkspaceData();
   const locale = normalizeSystemLanguage(llmSettings.systemLanguage);
@@ -52,6 +58,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
     <section className="mainShell" id="main-content" tabIndex={-1} aria-label={library.name}>
       <NavigationFeedback locale={locale} />
       <Suspense fallback={null}><WorkspaceJobs /></Suspense>
+      <Suspense fallback={null}><WorkspaceKeyboardHost locale={locale} /></Suspense>
       {children}
     </section>
   </MobileAppShell>;

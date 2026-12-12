@@ -65,19 +65,23 @@ function ItemCardActions({ copy, entryContext, item, locale }: { copy: UiCopy; e
   return (
     <div className="feedItemActions" aria-label={copy.common.articleActions}>
       {showSave ? (
-        <FeedSaveForm itemId={item.id} locale={locale} />
+        <span data-item-save="">
+          <FeedSaveForm itemId={item.id} locale={locale} />
+        </span>
       ) : null}
       {showArchive ? (
-        <ItemActionForm action={isArchived ? unarchiveItemAction : archiveItemAction} undoAction={isArchived ? archiveItemAction : unarchiveItemAction}
-          values={{ itemId: item.id }} locale={locale} className="feedItemActionButton"
-          message={isArchived
-            ? pickLocale(locale, { en: "Restored", "zh-Hans": "已恢复", "zh-Hant": "已還原", ja: "復元しました", ko: "복원됨" })
-            : pickLocale(locale, { en: "Archived", "zh-Hans": "已归档", "zh-Hant": "已封存", ja: "アーカイブしました", ko: "보관됨" })}
-          label={isArchived
-            ? pickLocale(locale, { en: "Restore to library", "zh-Hans": "恢复到资料库", "zh-Hant": "還原到資料庫", ja: "ライブラリに復元", ko: "라이브러리로 복원" })
-            : pickLocale(locale, { en: "Archive article", "zh-Hans": "归档文章", "zh-Hant": "封存文章", ja: "記事をアーカイブ", ko: "글 보관" })}>
-          {isArchived ? <UnarchiveIcon size={15} /> : <ArchiveIcon size={15} />}
-        </ItemActionForm>
+        <span data-item-archive="">
+          <ItemActionForm action={isArchived ? unarchiveItemAction : archiveItemAction} undoAction={isArchived ? archiveItemAction : unarchiveItemAction}
+            values={{ itemId: item.id }} locale={locale} className="feedItemActionButton"
+            message={isArchived
+              ? pickLocale(locale, { en: "Restored", "zh-Hans": "已恢复", "zh-Hant": "已還原", ja: "復元しました", ko: "복원됨" })
+              : pickLocale(locale, { en: "Archived", "zh-Hans": "已归档", "zh-Hant": "已封存", ja: "アーカイブしました", ko: "보관됨" })}
+            label={isArchived
+              ? pickLocale(locale, { en: "Restore to library", "zh-Hans": "恢复到资料库", "zh-Hant": "還原到資料庫", ja: "ライブラリに復元", ko: "라이브러리로 복원" })
+              : pickLocale(locale, { en: "Archive article", "zh-Hans": "归档文章", "zh-Hant": "封存文章", ja: "記事をアーカイブ", ko: "글 보관" })}>
+            {isArchived ? <UnarchiveIcon size={15} /> : <ArchiveIcon size={15} />}
+          </ItemActionForm>
+        </span>
       ) : null}
       <ArticleTagButton className="feedItemActionButton" iconOnly locale={locale}
         item={{
@@ -85,7 +89,9 @@ function ItemCardActions({ copy, entryContext, item, locale }: { copy: UiCopy; e
           tags: item.savedToLibrary || item.archivedAt ? item.itemTags.map(link => link.tag) : [],
           unsaved: !item.savedToLibrary && !item.archivedAt
         }} />
-      <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="feedItemActionButton" />
+      <span data-item-star="">
+        <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="feedItemActionButton" />
+      </span>
       {showRemoval ? (
         <ReaderMoreMenu className="feedItemMore" label={copy.common.articleActions}>
           <DeleteItemButton className="readerMoreItem isDanger" itemId={item.id} itemTitle={item.title}

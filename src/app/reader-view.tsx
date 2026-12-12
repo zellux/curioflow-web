@@ -230,7 +230,9 @@ export async function ReaderView({
           <span>{backLabel}</span>
         </Link>
         <h1 title={item.title}>{item.title}</h1>
-        <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="readerIconButton" />
+        <span data-reader-star="">
+          <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="readerIconButton" />
+        </span>
         <ArticleTagButton item={{ id: item.id, tags: visibleTags, unsaved }}
           locale={locale} className="readerIconButton" iconOnly />
         <ReaderMoreMenu className="pdfMore" label={rCopy.moreActions}>
@@ -343,7 +345,9 @@ export async function ReaderView({
             </ItemActionForm>
           </span>
         ) : null}
-        <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="readerIconButton" />
+        <span data-reader-star="">
+          <ItemStarForm itemId={item.id} starred={item.starred} locale={locale} className="readerIconButton" />
+        </span>
         <ReaderMoreMenu label={rCopy.moreActions}>
           {!hasFetchError && !isFetching ? <ReaderReturnToTopButton locale={locale} targetId={readerBodyId} /> : null}
           {canTranslate ? <ReaderTranslationButton variant="menu" /> : null}

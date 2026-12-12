@@ -132,6 +132,7 @@
   }
 }
 
+.feedItemActions > span,
 .feedItemActions form {
   display: inline-flex;
 }

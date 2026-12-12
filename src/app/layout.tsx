@@ -22,6 +22,7 @@ import "./reader-shell.css";
 import "./settings.css";
 import "./source-dialog.css";
 import "./shared-ui.css";
+import "./workspace-keyboard.css";
 import "./globals.css";
 import "./public-pages.css";
 import "./reader-print.css";

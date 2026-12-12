@@ -85,6 +85,15 @@ export function ReaderKeyboardNavigation({ targetId }: ReaderKeyboardNavigationP
         return;
       }
 
+      if ((event.key === "f" || event.key === "F") && !event.shiftKey) {
+        const starButton = document.querySelector<HTMLButtonElement>(".readerToolbar [data-reader-star] button:not(:disabled)");
+        if (starButton) {
+          event.preventDefault();
+          starButton.click();
+        }
+        return;
+      }
+
       if (!["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Spacebar"].includes(event.key)) return;
 
       const target = document.getElementById(targetId);
