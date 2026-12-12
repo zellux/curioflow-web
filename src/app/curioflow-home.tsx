@@ -63,7 +63,7 @@ import { AskComposer } from "@/app/ask-composer";
 import { AskMessageActions } from "@/app/ask-message-actions";
 import { getUiCopy, normalizeSystemLanguage, pickLocale, type SystemLanguage, type UiCopy } from "@/app/i18n";
 import type { ReadingStyleInitialState } from "@/app/reading-style-settings";
-import { normalizeListDensity, normalizeStartPage, type ListDensity, type StartPage } from "@/app/theme-controller";
+import { normalizeListDensity, normalizeStartPage, normalizeSummaryMode, type ListDensity, type StartPage, type SummaryDisplayMode } from "@/app/theme-controller";
 
 export type PageSearchParams = {
   add?: string;
@@ -968,12 +968,14 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
   const cookieStore = await cookies();
   const startPage: StartPage = normalizeStartPage(cookieStore.get("curioflow-start-page")?.value);
   const listDensity: ListDensity = normalizeListDensity(cookieStore.get("curioflow-list-density")?.value);
+  const summaryMode: SummaryDisplayMode = normalizeSummaryMode(cookieStore.get("curioflow-summary-mode")?.value);
   const readingStyle: ReadingStyleInitialState = {
     font: normalizeReadingFont(cookieStore.get("curioflow-reading-font")?.value),
     colorMode: normalizeColorMode(cookieStore.get("curioflow-color-mode")?.value),
     width: normalizeReadingWidth(cookieStore.get("curioflow-reading-width")?.value),
     startPage,
-    listDensity
+    listDensity,
+    summaryMode
   };
   // The key changes only with the requested content, so a refresh preserves
   // visible content while navigation to a different list/article gets a fallback.
@@ -986,7 +988,7 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
     <>
       <div className={`scrollArea ${view === "ask" && !params.item ? "askScrollArea" : ""}`}>
         <Suspense key={contentKey} fallback={contentLoading}>
-          <WorkspacePageContent params={effectiveParams} filter={filter} view={view} copy={copy} llmEnabled={llmSettings.enabled} startPage={startPage} listDensity={listDensity} />
+          <WorkspacePageContent params={effectiveParams} filter={filter} view={view} copy={copy} llmEnabled={llmSettings.enabled} startPage={startPage} listDensity={listDensity} summaryMode={summaryMode} />
         </Suspense>
       </div>
       <AddSourceDialog
@@ -1025,7 +1027,7 @@ async function WorkspacePage({ params }: { params: PageSearchParams }) {
 }
 
 
-async function WorkspacePageContent({ params, filter, view, copy, llmEnabled, startPage, listDensity }: {
+async function WorkspacePageContent({ params, filter, view, copy, llmEnabled, startPage, listDensity, summaryMode }: {
   params: PageSearchParams;
   filter: LibraryFilter;
   view: AppView;
@@ -1033,6 +1035,7 @@ async function WorkspacePageContent({ params, filter, view, copy, llmEnabled, st
   llmEnabled: boolean;
   startPage: StartPage;
   listDensity: ListDensity;
+  summaryMode: SummaryDisplayMode;
 }) {
   const locale = copy.locale;
   if (view === "debug") {
@@ -1049,7 +1052,7 @@ async function WorkspacePageContent({ params, filter, view, copy, llmEnabled, st
       <ReaderStatusRefresh itemId={item.id} revision={readerRevision(item)} active={item.type !== "pdf" && (item.status === "pending" || (llmEnabled && isSummaryGenerationPending(item.document?.metadataJson)))} />
       <ReaderView backContext={backContext} copy={copy} item={item}
         loadRelatedItems={() => getInboxItems(filter, { page: filter.page, pageSize: 20 })}
-        llmEnabled={llmEnabled} locale={locale} refetched={params.refetched} summaryStatus={params.summary} returnTag={typeof params.tag === "string" ? params.tag : undefined} />
+        llmEnabled={llmEnabled} locale={locale} refetched={params.refetched} summaryStatus={params.summary} summaryMode={summaryMode} returnTag={typeof params.tag === "string" ? params.tag : undefined} />
     </>;
   }
   if (view === "today") {

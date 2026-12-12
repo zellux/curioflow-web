@@ -8,21 +8,25 @@ import {
   READING_FONTS,
   READING_WIDTHS,
   START_PAGES,
+  SUMMARY_DISPLAY_MODES,
   readStoredColorMode,
   readStoredFont,
   readStoredListDensity,
   readStoredReadingWidth,
   readStoredStartPage,
+  readStoredSummaryMode,
   storeColorMode,
   storeListDensity,
   storeReadingFont,
   storeReadingWidth,
   storeStartPage,
+  storeSummaryMode,
   type ColorMode,
   type ListDensity,
   type ReadingFont,
   type ReadingWidth,
-  type StartPage
+  type StartPage,
+  type SummaryDisplayMode
 } from "@/app/theme-controller";
 
 const FONT_DETAILS: Record<ReadingFont, { cjkFont: string; latinFont: string }> = {
@@ -171,6 +175,34 @@ const LIST_DENSITY_COPY: Record<SystemLanguage, Record<ListDensity, { label: str
   }
 };
 
+const SUMMARY_MODE_COPY: Record<SystemLanguage, Record<SummaryDisplayMode, { label: string; description: string }>> = {
+  en: {
+    minimal: { label: "Minimal", description: "Compact overview, key points collapsed" },
+    standard: { label: "Standard", description: "Full summary and key points expanded" },
+    hidden: { label: "Hidden", description: "Go straight to the article text" }
+  },
+  "zh-Hans": {
+    minimal: { label: "简洁", description: "单段概览，关键要点默认折叠" },
+    standard: { label: "标准", description: "展开完整摘要与关键要点" },
+    hidden: { label: "隐藏", description: "默认收起，直接阅读正文" }
+  },
+  "zh-Hant": {
+    minimal: { label: "簡潔", description: "單段概覽，關鍵要點預設收合" },
+    standard: { label: "標準", description: "展開完整摘要與關鍵要點" },
+    hidden: { label: "隱藏", description: "預設收起，直接閱讀內文" }
+  },
+  ja: {
+    minimal: { label: "ミニマル", description: "概要のみ表示、要点は折りたたみ" },
+    standard: { label: "標準", description: "概要と要点をすべて展開" },
+    hidden: { label: "非表示", description: "そのまま本文から読み始める" }
+  },
+  ko: {
+    minimal: { label: "간략히", description: "한 줄 요약, 핵심 포인트 접기" },
+    standard: { label: "표준", description: "전체 요약과 핵심 포인트 펼치기" },
+    hidden: { label: "숨김", description: "바로 본문부터 읽기" }
+  }
+};
+
 const SECTION_COPY: Record<SystemLanguage, {
   colorIntro: string;
   colorLabel: string;
@@ -180,6 +212,8 @@ const SECTION_COPY: Record<SystemLanguage, {
   listDensityLabel: string;
   startPageIntro: string;
   startPageLabel: string;
+  summaryModeIntro: string;
+  summaryModeLabel: string;
   widthIntro: string;
   widthLabel: string;
 }> = {
@@ -192,6 +226,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     listDensityLabel: "Article list density",
     startPageIntro: "Choose which view opens when you visit Curioflow.",
     startPageLabel: "Start page",
+    summaryModeIntro: "Controls how AI summaries appear at the top of the Reader.",
+    summaryModeLabel: "AI summary display",
     widthIntro: "Controls how wide the article column is in the Reader.",
     widthLabel: "Reading width"
   },
@@ -204,6 +240,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     listDensityLabel: "列表密度",
     startPageIntro: "选择打开 Curioflow 时默认进入的页面。",
     startPageLabel: "默认首页",
+    summaryModeIntro: "控制 AI 摘要在阅读器顶部的默认呈现方式。",
+    summaryModeLabel: "AI 摘要显示",
     widthIntro: "控制阅读器中文章栏的宽度。",
     widthLabel: "阅读宽度"
   },
@@ -216,6 +254,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     listDensityLabel: "列表密度",
     startPageIntro: "選擇開啟 Curioflow 時預設進入的頁面。",
     startPageLabel: "預設首頁",
+    summaryModeIntro: "控制 AI 摘要在閱讀器頂部的預設呈現方式。",
+    summaryModeLabel: "AI 摘要顯示",
     widthIntro: "控制閱讀器中文章欄位的寬度。",
     widthLabel: "閱讀寬度"
   },
@@ -228,6 +268,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     listDensityLabel: "リスト密度",
     startPageIntro: "Curioflow を開いたときに最初に表示する画面を選びます。",
     startPageLabel: "スタートページ",
+    summaryModeIntro: "リーダー上部での AI 要約の既定表示を設定します。",
+    summaryModeLabel: "AI 要約の表示",
     widthIntro: "リーダーでの記事カラム幅を調整します。",
     widthLabel: "本文の幅"
   },
@@ -240,6 +282,8 @@ const SECTION_COPY: Record<SystemLanguage, {
     listDensityLabel: "목록 밀도",
     startPageIntro: "Curioflow를 열 때 기본으로 표시할 화면을 선택합니다.",
     startPageLabel: "시작 페이지",
+    summaryModeIntro: "리더 상단에 AI 요약이 표시되는 방식을 설정합니다.",
+    summaryModeLabel: "AI 요약 표시",
     widthIntro: "리더의 본문 열 너비를 조절합니다.",
     widthLabel: "읽기 너비"
   }
@@ -251,10 +295,11 @@ export type ReadingStyleInitialState = {
   width: ReadingWidth;
   startPage?: StartPage;
   listDensity?: ListDensity;
+  summaryMode?: SummaryDisplayMode;
 };
 
 export function ReadingStyleSettings({
-  initialStyle = { colorMode: "bright", font: "serif", width: "medium", startPage: "library", listDensity: "comfortable" },
+  initialStyle = { colorMode: "bright", font: "serif", width: "medium", startPage: "library", listDensity: "comfortable", summaryMode: "minimal" },
   locale = "en",
   onChange
 }: {
@@ -267,6 +312,7 @@ export function ReadingStyleSettings({
   const [width, setWidth] = useState<ReadingWidth>(initialStyle.width);
   const [startPage, setStartPageState] = useState<StartPage>(initialStyle.startPage ?? "library");
   const [listDensity, setListDensityState] = useState<ListDensity>(initialStyle.listDensity ?? "comfortable");
+  const [summaryMode, setSummaryModeState] = useState<SummaryDisplayMode>(initialStyle.summaryMode ?? "minimal");
 
   useEffect(() => {
     setFont(readStoredFont());
@@ -274,6 +320,7 @@ export function ReadingStyleSettings({
     setWidth(readStoredReadingWidth());
     setStartPageState(readStoredStartPage());
     setListDensityState(readStoredListDensity());
+    setSummaryModeState(readStoredSummaryMode());
   }, []);
 
   function selectFont(nextFont: ReadingFont) {
@@ -306,7 +353,13 @@ export function ReadingStyleSettings({
     onChange?.();
   }
 
-  const { fontLabel, colorLabel, widthLabel, startPageLabel, listDensityLabel, fontIntro, colorIntro, widthIntro, startPageIntro, listDensityIntro } = pickLocale(locale, SECTION_COPY);
+  function selectSummaryMode(nextMode: SummaryDisplayMode) {
+    setSummaryModeState(nextMode);
+    storeSummaryMode(nextMode);
+    onChange?.();
+  }
+
+  const { fontLabel, colorLabel, widthLabel, startPageLabel, listDensityLabel, summaryModeLabel, fontIntro, colorIntro, widthIntro, startPageIntro, listDensityIntro, summaryModeIntro } = pickLocale(locale, SECTION_COPY);
 
   return (
     <div className="readingStyleStack">
@@ -418,6 +471,28 @@ export function ReadingStyleSettings({
               <span className="readingWidthBody">
                 <strong>{LIST_DENSITY_COPY[locale][option.key].label}</strong>
                 <small>{LIST_DENSITY_COPY[locale][option.key].description}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="readingStyleGroup" aria-labelledby="reading-summary-mode-title">
+        <h3 id="reading-summary-mode-title">{summaryModeLabel}</h3>
+        <p>{summaryModeIntro}</p>
+        <div className="readingWidthGrid" role="radiogroup" aria-label={summaryModeLabel}>
+          {SUMMARY_DISPLAY_MODES.map((option) => (
+            <button
+              aria-checked={summaryMode === option.key}
+              className={`readingWidthCard ${summaryMode === option.key ? "isActive" : ""}`}
+              key={option.key}
+              onClick={() => selectSummaryMode(option.key)}
+              role="radio"
+              type="button"
+            >
+              <span className="readingWidthBody">
+                <strong>{SUMMARY_MODE_COPY[locale][option.key].label}</strong>
+                <small>{SUMMARY_MODE_COPY[locale][option.key].description}</small>
               </span>
             </button>
           ))}

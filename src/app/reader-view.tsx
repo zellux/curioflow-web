@@ -35,6 +35,7 @@ import { PdfReader } from "@/app/pdf-reader";
 import "./pdf-reader.css";
 import { ReaderProgress, ReaderReturnToTopButton } from "@/app/reader-progress";
 import { ReaderSummaryCard } from "@/app/reader-summary-card";
+import type { SummaryDisplayMode } from "@/app/theme-controller";
 import { readingLanguage } from "@/app/reader-language";
 import { ReaderTranslationProvider, ReaderTranslationButton, ReaderTranslationTitle, ReaderTranslationBody } from "@/app/reader-translation";
 import { RefetchArticleForm } from "@/app/refetch-article-form";
@@ -196,6 +197,7 @@ export async function ReaderView({
   locale,
   refetched,
   summaryStatus,
+  summaryMode = "minimal",
   returnTag
 }: {
   backContext: ReaderEntryContext;
@@ -206,6 +208,7 @@ export async function ReaderView({
   locale: SystemLanguage;
   refetched?: string;
   summaryStatus?: string;
+  summaryMode?: SummaryDisplayMode;
   returnTag?: string;
 }) {
   if (!item) return null;
@@ -446,7 +449,7 @@ export async function ReaderView({
         <>
           {summary ? (
             <ReaderSummaryCard
-              copy={copy}
+              initialMode={summaryMode}
               itemId={item.id}
               language={summary.language}
               locale={locale}

@@ -6,6 +6,143 @@
   padding: 22px 24px 24px;
 }
 
+.readerSummaryCard--minimal {
+  margin: 0 0 22px;
+  padding: 14px 18px 12px;
+}
+
+.readerSummaryCard--hidden {
+  margin: 0 0 18px;
+  padding: 8px 14px;
+  background: transparent;
+  border-style: dashed;
+}
+
+.summaryHeaderActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.summarySpark {
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.5;
+  flex: none;
+}
+
+.summaryMinimalRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.readerSummaryCard .summaryMinimalOverview {
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--ink2);
+}
+
+.summaryMinimalBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-left: 22px;
+}
+
+.summaryMinimalToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--accent);
+  font-family: var(--ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.summaryMinimalToggle:hover {
+  text-decoration: underline;
+}
+
+.summaryMinimalChevron {
+  font-size: 11px;
+}
+
+.summaryMinimalBody {
+  margin-top: 12px;
+  padding-left: 22px;
+}
+
+.summaryHiddenBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.summaryHiddenLabel {
+  color: var(--ink3);
+  font-family: var(--ui);
+  font-size: var(--fs-xs);
+}
+
+.summaryRevealButton {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  color: var(--accent);
+  font-family: var(--ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.summaryRevealButton:hover {
+  text-decoration: underline;
+}
+
+.summaryModeSwitcher {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  padding: 2px;
+  gap: 1px;
+}
+
+.summaryModeButton {
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  padding: 2px 8px;
+  color: var(--ink3);
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.summaryModeButton:hover {
+  color: var(--ink);
+}
+
+.summaryModeButton.isActive {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(20, 16, 12, 0.08);
+}
+
 .readerSummaryCard header {
   display: flex;
   align-items: center;

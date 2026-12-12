@@ -78,6 +78,8 @@ export default async function RootLayout({
   const readingWidth = normalizeReadingWidth(cookieStore.get("curioflow-reading-width")?.value);
   const startPage = cookieStore.get("curioflow-start-page")?.value === "today" ? "today" : "library";
   const listDensity = cookieStore.get("curioflow-list-density")?.value === "compact" ? "compact" : "comfortable";
+  const rawSummaryMode = cookieStore.get("curioflow-summary-mode")?.value;
+  const summaryMode = rawSummaryMode === "standard" || rawSummaryMode === "hidden" ? rawSummaryMode : "minimal";
   const htmlLang = normalizeHtmlLang(cookieStore.get("curioflow-system-language")?.value);
   const fontStylesheets = readingFontStylesheets(font);
   const htmlClassName = [
@@ -99,6 +101,7 @@ export default async function RootLayout({
       data-reading-width={readingWidth}
       data-start-page={startPage}
       data-list-density={listDensity}
+      data-summary-mode={summaryMode}
       data-sidebar-source-section="feeds"
       lang={htmlLang}
       suppressHydrationWarning

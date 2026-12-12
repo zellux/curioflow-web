@@ -9,12 +9,14 @@ export type ColorMode = "bright" | "white" | "dark" | "black" | "system";
 export type ReadingWidth = "narrow" | "medium" | "wide";
 export type StartPage = "today" | "library";
 export type ListDensity = "comfortable" | "compact";
+export type SummaryDisplayMode = "minimal" | "standard" | "hidden";
 
 const FONT_STORAGE_KEY = "curioflow-reading-font";
 const COLOR_MODE_STORAGE_KEY = "curioflow-color-mode";
 const READING_WIDTH_STORAGE_KEY = "curioflow-reading-width";
 const START_PAGE_STORAGE_KEY = "curioflow-start-page";
 const LIST_DENSITY_STORAGE_KEY = "curioflow-list-density";
+const SUMMARY_MODE_STORAGE_KEY = "curioflow-summary-mode";
 const LEGACY_THEME_STORAGE_KEY = "curioflow-reading-theme";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 const FONT_CLASSES = ["font-sans", "font-brush"];
@@ -76,12 +78,23 @@ export const LIST_DENSITIES: Array<{ key: ListDensity }> = [
   { key: "compact" }
 ];
 
+export const SUMMARY_DISPLAY_MODES: Array<{ key: SummaryDisplayMode }> = [
+  { key: "minimal" },
+  { key: "standard" },
+  { key: "hidden" }
+];
+
 export function normalizeStartPage(value: string | null | undefined): StartPage {
   return value === "today" ? "today" : "library";
 }
 
 export function normalizeListDensity(value: string | null | undefined): ListDensity {
   return value === "compact" ? "compact" : "comfortable";
+}
+
+export function normalizeSummaryMode(value: string | null | undefined): SummaryDisplayMode {
+  if (value === "standard" || value === "hidden") return value;
+  return "minimal";
 }
 
 function normalizeReadingFont(value: string | null | undefined): ReadingFont {
@@ -182,6 +195,13 @@ export function readStoredListDensity(): ListDensity {
   );
 }
 
+export function readStoredSummaryMode(): SummaryDisplayMode {
+  return normalizeSummaryMode(
+    window.localStorage.getItem(SUMMARY_MODE_STORAGE_KEY) ??
+      document.documentElement.dataset.summaryMode
+  );
+}
+
 function storePreferenceCookie(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
 }
@@ -198,6 +218,13 @@ export function storeListDensity(density: ListDensity) {
   storePreferenceCookie(LIST_DENSITY_STORAGE_KEY, density);
   applyListDensity(density);
   window.dispatchEvent(new CustomEvent("curioflow-list-density-change", { detail: density }));
+}
+
+export function storeSummaryMode(mode: SummaryDisplayMode) {
+  window.localStorage.setItem(SUMMARY_MODE_STORAGE_KEY, mode);
+  storePreferenceCookie(SUMMARY_MODE_STORAGE_KEY, mode);
+  document.documentElement.dataset.summaryMode = mode;
+  window.dispatchEvent(new CustomEvent("curioflow-summary-mode-change", { detail: mode }));
 }
 
 export function storeReadingFont(font: ReadingFont) {
@@ -228,16 +255,19 @@ export function ThemeController() {
     const readingWidth = readStoredReadingWidth();
     const startPage = readStoredStartPage();
     const listDensity = readStoredListDensity();
+    const summaryMode = readStoredSummaryMode();
     applyReadingFont(font);
     applyColorMode(colorMode);
     applyReadingWidth(readingWidth);
     applyListDensity(listDensity);
     document.documentElement.dataset.startPage = startPage;
+    document.documentElement.dataset.summaryMode = summaryMode;
     storePreferenceCookie(FONT_STORAGE_KEY, font);
     storePreferenceCookie(COLOR_MODE_STORAGE_KEY, colorMode);
     storePreferenceCookie(READING_WIDTH_STORAGE_KEY, readingWidth);
     storePreferenceCookie(START_PAGE_STORAGE_KEY, startPage);
     storePreferenceCookie(LIST_DENSITY_STORAGE_KEY, listDensity);
+    storePreferenceCookie(SUMMARY_MODE_STORAGE_KEY, summaryMode);
 
     function handleFontChange(event: Event) {
       const font = event instanceof CustomEvent ? normalizeReadingFont(event.detail) : readStoredFont();
