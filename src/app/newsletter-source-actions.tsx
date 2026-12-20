@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getUiCopy, type SystemLanguage } from "@/app/i18n";
+import { ExternalLinkIcon } from "@/app/item-icons";
+import { getUiCopy, pickLocale, type SystemLanguage } from "@/app/i18n";
 
 function PencilIcon() {
   return (
@@ -13,11 +14,15 @@ function PencilIcon() {
   );
 }
 
-export function SourceRenameHeading({ locale, name, sourceId }: {
+export function SourceRenameHeading({ locale, name, sourceId, website }: {
+  website?: string | null;
   locale: SystemLanguage;
   name: string;
   sourceId: string;
 }) {
+  const websiteLabel = pickLocale(locale, {
+    en: "Visit website", "zh-Hans": "访问原网站", "zh-Hant": "前往原網站", ja: "元のサイトを開く", ko: "원본 사이트 열기"
+  });
   const copy = getUiCopy(locale).newsletters;
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -113,6 +118,11 @@ export function SourceRenameHeading({ locale, name, sourceId }: {
   return (
     <div className="sourceHeadingRename">
       <h1>{name}</h1>
+      {website ? (
+        <a className="sourceHeadingWebsite" href={website} target="_blank" rel="noopener noreferrer" aria-label={websiteLabel} title={websiteLabel}>
+          <ExternalLinkIcon size={18} />
+        </a>
+      ) : null}
       <button
         aria-label={copy.rename}
         className="sourceHeadingRenameButton"

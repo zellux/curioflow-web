@@ -106,6 +106,17 @@ type ChatThread = Awaited<ReturnType<typeof getChatThread>>;
 type ChatThreads = Awaited<ReturnType<typeof getChatThreads>>;
 type DigestItem = Awaited<ReturnType<typeof getRecentDigestItems>>[number];
 
+function feedWebsite(siteUrl: string | null, feedUrl: string | null) {
+  for (const candidate of [siteUrl, feedUrl]) {
+    if (!candidate || !URL.canParse(candidate, feedUrl ?? undefined)) continue;
+    const url = new URL(candidate, feedUrl ?? undefined);
+    if (url.protocol !== "https:" && url.protocol !== "http:") continue;
+    if (url.username || url.password) continue;
+    return candidate === feedUrl ? url.origin : url.href;
+  }
+  return null;
+}
+
 function normalizeReadingFont(value: string | undefined): ReadingStyleInitialState["font"] {
   if (value === "sans" || value === "journal") return "sans";
   if (value === "brush" || value === "quiet") return "brush";
@@ -285,6 +296,7 @@ function LibraryView({
 }) {
   const activeSource = sources.find((source) => source.id === filter.sourceId);
   const isFeedPage = activeSource?.type === "rss";
+  const website = isFeedPage ? feedWebsite(activeSource.siteUrl, activeSource.url) : null;
   const isNewsletterStream = activeSource?.type === "newsletter" || filter.sourceType === "newsletter";
   const isSourceStream = filter.recentPosts || isFeedPage || isNewsletterStream;
   const showLibraryTotal = Boolean(filter.query) && !isSourceStream;
@@ -361,7 +373,7 @@ function LibraryView({
       <div className="libraryHeading">
         <div className="libraryHeadingTitle">
           {canRenameSource && activeSource ? (
-            <SourceRenameHeading key={activeSource.id} locale={locale} name={activeSource.name} sourceId={activeSource.id} />
+            <SourceRenameHeading key={activeSource.id} locale={locale} name={activeSource.name} sourceId={activeSource.id} website={website} />
           ) : (
             <h1>{heading}</h1>
           )}
