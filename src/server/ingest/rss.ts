@@ -338,7 +338,7 @@ export async function processRssSourceJob(jobId: string) {
       await tx.source.updateMany({
         where: { id: payload.sourceId, status: { in: ["active", "error", "importing"] } },
         data: {
-          ...(parsedFeed ? { name: parsedFeed.title, url: normalizedFeedUrl } : {}),
+          ...(parsedFeed ? { name: parsedFeed.title, url: normalizedFeedUrl, siteUrl: parsedFeed.siteUrl } : {}),
           status: "active",
           lastCheckedAt: new Date(),
           consecutiveFailures: 0,
@@ -818,6 +818,7 @@ export async function addRssSourceToCurrentLibrary(
     const shouldUpdateSource = existingSource.status === "unsubscribed"
       || Boolean(category && existingSource.category !== category)
       || existingSource.refreshIntervalMinutes !== refreshIntervalMinutes
+      || existingSource.siteUrl !== feed.siteUrl
       || existingSource.httpEtag !== httpEtag
       || existingSource.httpLastModified !== httpLastModified
       || (options.autoSaveToLibrary !== undefined && existingSource.autoSaveToLibrary !== options.autoSaveToLibrary);
@@ -827,6 +828,7 @@ export async function addRssSourceToCurrentLibrary(
             where: { id: existingSource.id },
             data: {
               name: feed.title,
+              siteUrl: feed.siteUrl,
               ...(existingSource.status === "unsubscribed" ? { status: "active" } : {}),
               lastCheckedAt: new Date(),
               refreshIntervalMinutes,
@@ -881,6 +883,7 @@ export async function addRssSourceToCurrentLibrary(
       libraryId: library.id,
       type: "rss",
       name: feed.title,
+      siteUrl: feed.siteUrl,
       url: normalizedFeedUrl,
       category,
       status: "active",
