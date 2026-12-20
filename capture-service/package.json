@@ -1,0 +1,13 @@
+{
+  "name": "curioflow-capture-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "jsdom": "29.1.1",
+    "turndown": "7.2.5"
+  }
+}
