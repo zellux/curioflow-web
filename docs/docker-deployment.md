@@ -103,3 +103,12 @@ Set `CURIOFLOW_IMAGE` to an earlier immutable `sha-<short-sha>` tag and repeat
 the deploy commands. Do not remove the Postgres or storage volumes during a
 rollback. Review any already-applied database migration before rolling the
 application image back across a schema change.
+
+## Publishing a Web release
+
+Set the package version with `npm version X.Y.Z --no-git-tag-version` and push
+the commit `chore(release): bump Web to X.Y.Z` as the tip of `main`. For a
+separate patch release, push a matching `vX.Y.Z` tag on the release commit.
+After verification and image publication, GitHub Actions publishes the versioned
+image and GitHub Release, including the deployment pin and new migrations.
+Existing releases are preserved on reruns. Production deployment remains manual.
