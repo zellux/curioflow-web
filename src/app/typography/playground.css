@@ -91,7 +91,7 @@
 }
 @media (max-width: 1040px) {
   .labFold { display: block; }
-  .typeLab aside[data-collapsed=true] > :not(.labLabel) { display: none; }
+  .typeLab aside[data-collapsed=true] > :not(.labLabel, .labChoices) { display: none; }
   .labDesk { flex-wrap: wrap; align-content: start; }
   .typeLab aside { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; border-bottom: 1px solid var(--line); }
   .typeLab aside > * { margin: 0; min-width: 0; }
@@ -109,4 +109,11 @@
   .labFonts span { display: inline; margin-right: 6px; font-size: 18px; }
   .labColumn { flex: none; width: 100%; border: 0; padding: 20px; }
   .labColumn .labLabel { margin-bottom: 20px; }
+}
+.typeLab aside .labChoices { grid-column: 1 / -1; }
+.typeLab aside .labChoices button { flex: 1 0 auto; padding: 8px 4px; }
+.typeLab aside .labChoices [aria-pressed=true] { background: var(--accent); color: var(--paper); }
+@media (min-width: 1041px) {
+  .typeLab aside .labChoices { margin: -8px 0 16px; }
+  .labFonts { margin-bottom: 16px; }
 }
