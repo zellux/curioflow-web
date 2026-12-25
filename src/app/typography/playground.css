@@ -1,0 +1,112 @@
+.typeLab.labPaper {
+  color-scheme: light;
+  --paper: #f4f0e6;
+  --surface: #fbf9f3;
+  --ink: #1c1714;
+  --ink2: #524c42;
+  --ink3: #6e665a;
+  --line: #e2dbcb;
+  --accent: #b23a2e;
+  --accent-soft: #f0e2dc;
+}
+.typeLab.font-serif, .labFonts .font-serif {
+  --body-cjk: "Noto Serif SC";
+  --display-cjk: "Noto Serif SC";
+  --body-latin: "Source Serif 4";
+  --display-latin: "Source Serif 4";
+  --reading-fallback: "Songti SC", "STSong", Georgia, serif;
+}
+.typeLab {
+  --body: var(--body-latin), var(--body-cjk), var(--reading-fallback);
+  --display: var(--display-latin), var(--display-cjk), var(--reading-fallback);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  min-height: 100dvh;
+  accent-color: var(--accent);
+}
+.typeLab button {
+  background: transparent;
+  color: var(--ink2);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.typeLab button:hover { color: var(--accent); }
+.typeLab :is(header, aside) { background: var(--surface); }
+.typeLab header, .typeLab strong, .labLabel, .labChoices, .labFonts, .labCheck {
+  display: flex;
+  align-items: center;
+}
+.typeLab header {
+  gap: 20px;
+  padding: 16px 26px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.typeLab strong { font: 600 21px var(--ui); letter-spacing: -.03em; gap: 14px; margin-right: auto; }
+.typeLab i { color: var(--accent); font: italic 600 32px "Source Serif 4", serif; letter-spacing: -.08em; }
+.labChoices { padding: 3px; border-radius: 8px; background: var(--paper); }
+.labChoices button[aria-pressed=true] {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 1px 2px #2819090c;
+}
+.labDesk { display: flex; min-height: calc(100dvh - 74px); }
+.typeLab aside { width: 260px; flex: none; padding: 24px; }
+.labLabel { gap: 9px; font-weight: 600; margin-bottom: 24px; }
+.labLabel b {
+  display: grid;
+  place-content: center;
+  background: var(--ink2);
+  color: var(--paper);
+  border-radius: 5px;
+  width: 23px;
+  height: 23px;
+  font: 600 14px var(--label);
+}
+.typeLab aside b, .labColumn[data-adjusted=true] b { background: var(--accent); }
+.labLabel small, .labLabel button { margin-left: auto; color: var(--ink3); font: 12px var(--label); padding: 0; }
+.labFonts { gap: 6px; margin-bottom: 24px; }
+.labFonts button { flex: 1; border-color: var(--line); padding: 8px 0; font-size: 12px; }
+.labFonts span { display: block; font: 26px/1.4 var(--body-cjk), serif; }
+.labFonts [aria-pressed=true] { color: var(--accent); border-color: currentColor; background: var(--accent-soft); }
+.typeLab label { font-size: 13px; margin-top: 14px; }
+.typeLab label:not(.labCheck) { display: block; }
+.typeLab label span { display: flex; justify-content: space-between; }
+.typeLab output { font: 13px var(--label); color: var(--accent); }
+.typeLab input { cursor: pointer; margin: 0; }
+.typeLab input[type=range] { width: 100%; height: 16px; margin-top: 6px; }
+.labCheck { gap: 8px; }
+.typeLab aside p { color: var(--ink3); font-size: 12px; line-height: 1.7; margin: 18px 0 0; }
+.labColumn { flex: 1; min-width: 0; padding: 24px clamp(22px, 3vw, 60px); border-left: 1px solid var(--line); }
+.labColumn .labLabel { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 32px; }
+.typeLab .labColumn .readerView { padding: 0; max-width: 828px; overflow-wrap: anywhere; }
+.labFold { display: none; }
+.typeLab .readerBody :is(h2, h3) { -webkit-text-stroke-width: 0; }
+@media (min-width: 1041px) {
+  .typeLab aside { position: sticky; top: 0; align-self: flex-start; max-height: 100dvh; overflow: auto; min-height: calc(100dvh - 74px); }
+}
+@media (max-width: 1040px) {
+  .labFold { display: block; }
+  .typeLab aside[data-collapsed=true] > :not(.labLabel) { display: none; }
+  .labDesk { flex-wrap: wrap; align-content: start; }
+  .typeLab aside { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; border-bottom: 1px solid var(--line); }
+  .typeLab aside > * { margin: 0; min-width: 0; }
+  .typeLab aside .labLabel { grid-column: 1 / -1; }
+  .typeLab header { gap: 8px; }
+}
+@media (max-width: 760px) {
+  .typeLab header { padding: 12px 16px; justify-content: space-between; }
+  .typeLab strong { font-size: 17px; gap: 8px; }
+  .typeLab .labTheme { order: -1; }
+  .typeLab strong { order: -2; }
+  .typeLab button { padding: 6px; font-size: 12px; }
+  .typeLab aside { grid-template-columns: repeat(2, 1fr); padding: 16px; gap: 10px 18px; }
+  .labFonts, .typeLab aside p { grid-column: 1 / -1; }
+  .labFonts span { display: inline; margin-right: 6px; font-size: 18px; }
+  .labColumn { flex: none; width: 100%; border: 0; padding: 20px; }
+  .labColumn .labLabel { margin-bottom: 20px; }
+}
