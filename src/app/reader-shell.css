@@ -6,6 +6,29 @@
   transition: max-width 180ms ease;
 }
 
+/* Measure the whole reading column in the body's face so its title and toolbar
+   stay aligned when a translation changes the script. */
+.readerView:where(:has(> [data-reader-language])) {
+  --reader-size: 20px;
+  --reader-gutters: 68px; /* Two 34px insets at desktop widths. */
+  font: var(--reader-size) var(--body);
+  max-width: calc(68ch + var(--reader-gutters));
+}
+
+.font-brush .readerView:has(> [data-reader-language]:not(:lang(zh), :lang(ja))) {
+  --reader-size: 21px;
+}
+
+.readerView:where(:has(> [data-reader-language]:lang(zh))) {
+  font-family: var(--body-cjk), var(--body-latin), var(--reading-fallback);
+  max-width: calc(38ic + var(--reader-gutters));
+}
+
+:where(.readerView:has(> [data-reader-language]) > :not(.readerBody, h1)) {
+  font-family: var(--ui);
+  font-size: 1rem;
+}
+
 html.reading-width-narrow .readerView {
   max-width: 45rem;
 }
@@ -435,6 +458,7 @@ html.color-dark .readerMoreMenu {
 }
 
 .readerView > h1 {
+  overflow-wrap: anywhere;
   margin: 0 0 18px;
   font-family: var(--display);
   font-size: clamp(28px, 7.5vw, 42px);

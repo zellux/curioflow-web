@@ -117,3 +117,15 @@
   .typeLab aside .labChoices { margin: -8px 0 16px; }
   .labFonts { margin-bottom: 16px; }
 }
+
+/* Keep the original comparison sample independent of the new reader defaults. */
+.typeLab .readerBody { letter-spacing: -0.003em; line-height: 1.72; }
+.typeLab .readerBody:lang(zh) { letter-spacing: .01em; line-height: 1.85; }
+.typeLab .readerBody p { margin-bottom: 26px; }
+.typeLab .readerView > h1:lang(zh) { line-height: 1.14; letter-spacing: -.02em; }
+.typeLab .readerBody.readerArticle :is(h2, h3) { line-height: 1.18; }
+.typeLab .readerBody h2 { font-size: var(--fs-4xl); }
+.typeLab .readerBody h3 { font-size: var(--fs-2xl); }
+@media (max-width: 640px) {
+  .typeLab .readerBody:not(:lang(zh)) { line-height: 1.68; }
+}

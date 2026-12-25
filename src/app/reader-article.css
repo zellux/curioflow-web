@@ -1,9 +1,10 @@
 .readerBody {
   color: var(--ink);
   font-family: var(--body);
-  font-size: clamp(17px, 4.4vw, 20px);
-  letter-spacing: -0.003em;
-  line-height: 1.72;
+  font-size: var(--reader-size, 20px);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
 }
 
 /* Chinese text leads with the CJK face so quotes and punctuation stay full-width;
@@ -16,25 +17,16 @@
 }
 
 .readerBody:lang(zh) {
-  letter-spacing: 0.01em;
-  line-height: 1.85;
+  line-height: 1.8;
 }
 
-html:not(.font-sans):not(.font-brush) .readerBody:lang(zh) {
-  -webkit-text-stroke-width: 0.012em;
-}
-
-html:not(.font-sans):not(.font-brush) .readerBody:lang(zh) :is(h1, h2, h3, h4, b, strong, pre, code, figcaption, table) {
-  -webkit-text-stroke-width: 0;
-}
-
-/* Alegreya runs small and narrow next to the other reading faces. */
-.font-brush .readerBody:not(:lang(zh)):not(:lang(ja)) {
-  font-size: clamp(18px, 4.65vw, 21px);
+.readerView > h1:lang(zh) {
+  line-height: 1.3;
+  letter-spacing: normal;
 }
 
 .readerBody p {
-  margin: 0 0 26px;
+  margin: 0 0 1.1em;
   text-wrap: pretty;
 }
 
@@ -58,13 +50,21 @@ html:not(.font-sans):not(.font-brush) .readerBody:lang(zh) :is(h1, h2, h3, h4, b
   margin: 34px 0 16px;
 }
 
+.readerArticle :is(h2, h3) {
+  line-height: 1.2;
+}
+
+.readerArticle:lang(zh) :is(h2, h3) {
+  line-height: 1.35;
+}
+
 .readerArticle h2 {
-  font-size: var(--fs-4xl);
+  font-size: 1.4em;
   margin: 34px 0 14px;
 }
 
 .readerArticle h3 {
-  font-size: var(--fs-2xl);
+  font-size: 1.2em;
   margin: 28px 0 12px;
 }
 
@@ -306,10 +306,4 @@ html:not(.font-sans):not(.font-brush) .readerBody:lang(zh) :is(h1, h2, h3, h4, b
   margin-bottom: 0;
   color: var(--ink3);
   font-size: var(--fs-body);
-}
-
-@media (max-width: 640px) {
-  .readerBody {
-    line-height: 1.68;
-  }
 }
